@@ -17,7 +17,7 @@ test('Privacy link opens and closes the privacy dialog without moving the start 
    assert.ok(box.y+box.height<=Math.max(height,await page.evaluate(()=>document.documentElement.scrollHeight))+1);
    assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.getElementById('privacy-open')).fontSize))>=14);
    await link.click();const dialog=page.getByRole('dialog',{name:'Privacy'});await dialog.waitFor();
-   assert.match(await dialog.textContent(),/no cookies, ads or analytics/);assert.match(await dialog.textContent(),/deleted when the host ends the game/);
+   assert.match(await dialog.textContent(),/no cookies, ads or analytics/);assert.match(await dialog.textContent(),/deleted within an hour after the host ends the game/);assert.match(await dialog.textContent(),/24 hours after the last person leaves/);
    await page.locator('#privacy-close').click();await dialog.waitFor({state:'hidden'});
    await link.click();await dialog.waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
    if(width===390){await link.click();await dialog.waitFor();assert.equal(await page.evaluate(()=>document.getElementById('privacy-dialog').scrollTop),0);await page.waitForTimeout(150);await page.screenshot({path:'reports/privacy-406-dialog.png'});await page.keyboard.press('Escape');await page.screenshot({path:'reports/privacy-406-landing.png'});}

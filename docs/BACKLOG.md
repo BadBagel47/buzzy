@@ -16,6 +16,11 @@ Statusfältet anger det senaste verifierade steget: registrerat → körbesked �
 
 Förslag 2026-11-21: fokus på flytten till network-kit (#408). Körning A (#441, #442, #429) och B (#444) är publicerade 2026-11-21. network-kits stöd (F-147–F-151, D-152) byggs i network-kit; version 0.21.0 och strax efter 0.22.0 är publicerade 2026-11-21 (taggar kontrollerade av agenten); flytten använder `v0.22.0`. Körning F kan starta på körbesked. Modellnivåer anges neutralt.
 
+- **G** – stark modell, hög nivå – Firebase tas bort (#408 steg 5, användarens begäran 2026-11-28; föreslagen ordning, väntar på körbesked per steg)
+  - G1 – network-kit för alla nya rum: valet på startsidan tas bort, och texterna följer ett system (6 teckens kod, integritetstexten, rummets livslängd i Settings, en viewerskärm). Firebase-koden finns kvar, så det går att backa.
+  - G2 – sidorna flyttar från Firebase Hosting till Workern på `buzzy.trythis.one`; publiceringen blir ett Cloudflare-flöde; proven körs mot lokal rumsserver i stället för Firebase-emulatorn. Kräver användaren: DNS-posten för `buzzy.trythis.one` i Cloudflare och den egna domänen i Firebase-konsolen.
+  - G3 – Firebase-koden, databasreglerna, `ops/`, Firebase-arbetsflödena och beroendet tas bort, efter en återställningstagg.
+  - G4 – användaren stänger Firebase-projektet (raderar databasens data, eventuellt projektet).
 - **C** – stark modell, medelnivå – Det som stör egna prov på Firebase
   - #417 – En nekad sparning stoppas med ett läsbart besked, och formuläret kontrollerar bildadressen.
   - #418 – Viewerns frågetext kommer tillbaka efter en dold fråga.

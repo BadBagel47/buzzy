@@ -79,8 +79,9 @@ jobs:
             done
             return 1
           }
-          deploy --domain buzzy-rooms.trythis.one
-          url=https://buzzy-rooms.trythis.one
+          # The addresses are in wrangler.jsonc ("routes"): buzzy.trythis.one and buzzy-rooms.trythis.one (#408 G2b).
+          deploy
+          url=https://buzzy.trythis.one
           edge=()
           if [ -n "$TRYTHIS_COUNTRY_BYPASS" ]; then echo "::add-mask::$TRYTHIS_COUNTRY_BYPASS"; edge=(-H "x-trythis-country-bypass: $TRYTHIS_COUNTRY_BYPASS"); fi
           # The previous version (or nothing, after a first upload) may answer for a while (network-kit B-119, F-143).

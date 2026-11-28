@@ -10,6 +10,16 @@ function error(input,id,message){input.setAttribute('aria-invalid',String(!!mess
 code.addEventListener('input',()=>{code.value=normalize(code.value);error(code,'code-error','');});name.addEventListener('input',()=>error(name,'name-error',''));
 const prefilled=new URL(location.href).searchParams.get('room');if(prefilled&&isRoomCode(prefilled))code.value=prefilled;
 let busy=false,pending,client,stopConnection;
+// #459: while a room is being created or joined, the pressed button says so and both buttons look disabled,
+// so nobody thinks nothing happened. The status line below stays for screen readers and longer waits.
+const joinButton=form.querySelector('button'),labels=new Map([[joinButton,joinButton.querySelector('span')?.textContent||'Join game'],[host,host.firstChild?.textContent?.trim()||'Host a game']]);
+function setBusy(role,on){
+ const pressed=role==='host'?host:joinButton;
+ for(const button of [host,joinButton]){button.disabled=on;button.toggleAttribute('data-busy',on&&button===pressed);button.setAttribute('aria-busy',String(on&&button===pressed));}
+ const text=on?(role==='host'?'Creating room…':'Joining…'):null;
+ const span=joinButton.querySelector('span');if(span)span.textContent=pressed===joinButton&&text?text:labels.get(joinButton);
+ if(host.firstChild?.nodeType===3)host.firstChild.textContent=(pressed===host&&text?text:labels.get(host))+' ';
+}
 // #408 G1: every new room is a network-kit room. Until Firebase is removed (G3), the Firebase tests set
 // localStorage 'buzzy-room-server' to 'firebase' so they can still create Firebase rooms; nothing on the page offers it.
 const hostOnNetworkKit=()=>localStorage.getItem(BACKEND_KEY)!=='firebase';
@@ -22,7 +32,7 @@ async function enter(role){
   code.value=normalize(code.value);const ce=isRoomCode(code.value)?'':'Enter the 6-character room code from your host.',ne=name.value.trim()?'':'Enter your name.';
   error(code,'code-error',ce);error(name,'name-error',ne);if(ce){code.focus();return;}if(ne){name.focus();return;}
  }
- busy=true;host.disabled=true;form.querySelector('button').disabled=true;status.hidden=false;status.textContent=role==='host'?'Creating your room…':'Joining your room…';
+ busy=true;setBusy(role,true);status.hidden=false;status.textContent=role==='host'?'Creating your room…':'Joining your room…';
  try{
   const input=role==='host'?createCommand():{action:'join',code:code.value,name:name.value.trim()};
   const nk=role==='host'?hostOnNetworkKit():isNetworkKitCode(input.code);
@@ -47,7 +57,7 @@ async function enter(role){
    error(code,'code-error',"We couldn’t find a room with that code.");
    status.textContent='';status.hidden=true;code.focus({preventScroll:true});
   }else status.textContent=e.code==='PERMISSION_DENIED'?'Unable to join this room. Check the code with your host.':e.message;
-  busy=false;host.disabled=false;form.querySelector('button').disabled=false;
+  busy=false;setBusy(role,false);
  }
 
 }

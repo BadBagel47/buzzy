@@ -216,10 +216,12 @@ async function run(room, who, x) {
     }
     case 'ready': {
       const key = String(x.key || '');
-      if (!key || key !== g.presentation?.loadKey) return {changed: false};
+      if (!g.members[who.id] || !key || key !== g.presentation?.loadKey) return {changed: false};
+      // #453: compare the stored form, so a repeated message changes nothing and costs no write.
+      const status = x.status === 'failed' ? 'failed' : 'ready';
+      if (g.loads.key === key && g.loads.map[who.id] === status) return {changed: false};
       if (g.loads.key !== key) g.loads = {key, map: {}};
-      if (g.loads.map[who.id] === x.status) return {changed: false};
-      g.loads.map[who.id] = x.status === 'failed' ? 'failed' : 'ready';
+      g.loads.map[who.id] = status;
       break;
     }
     case 'buzz': buzz(room, g, who, x.at); break;
@@ -227,6 +229,37 @@ async function run(room, who, x) {
     default: control(room, g, x);
   }
   return {changed: true};
+}
+
+// #453: a participant whose commands are refused or change nothing, many times in a short while, is ignored for a
+// while: no answers, no writes, no broadcasts. (The room's daily message budget still counts them; network-kit is asked
+// for a way to remove such a participant.) Kept in memory per room; a restarted room simply starts counting again.
+const FLOOD_WINDOW_MS = 10_000, FLOOD_LIMIT = 25, FLOOD_PAUSE_MS = 60_000;
+const flood = new Map();
+function ignored(room, who) {
+  const f = flood.get(`${room.code}:${who.id}`);
+  return !!f && f.until > room.now();
+}
+function wasted(room, who) {
+  const key = `${room.code}:${who.id}`, now = room.now();
+  const f = flood.get(key) ?? {start: now, n: 0, until: 0};
+  if (now - f.start > FLOOD_WINDOW_MS) { f.start = now; f.n = 0; }
+  f.n += 1;
+  if (f.n > FLOOD_LIMIT) { f.until = now + FLOOD_PAUSE_MS; f.start = now; f.n = 0; }
+  flood.set(key, f);
+  if (flood.size > 500) for (const [k, v] of flood) if (v.until < now && now - v.start > FLOOD_WINDOW_MS) flood.delete(k);
+}
+
+// #454: at most this many players are remembered in a room; someone who left without points or buzzes is forgotten.
+export const MAX_MEMBERS = 60;
+function forget(room, g, id) {
+  const m = g.members[id];
+  if (!m || (g.scores[id] ?? 0) !== 0 || g.moderation[id] === 'banned') return false;
+  const a = g.attempt;
+  if (a.hits[id] || a.first?.uid === id || a.judgments[id] || g.adjustments[id]) return false;
+  delete g.members[id]; delete g.scores[id]; delete g.moderation[id];
+  if (g.loads.map?.[id]) delete g.loads.map[id];
+  return true;
 }
 
 export const buzzyRules = {
@@ -239,6 +272,7 @@ export const buzzyRules = {
         const name = cleanName(who.name);
         const taken = !name || Object.values(g.members).some((m) => sameName(m.name, name));
         if (taken) { room.send([who.id], {t: 'name-taken'}); return; }
+        if (Object.keys(g.members).length >= MAX_MEMBERS) { room.send([who.id], {t: 'room-full'}); return; }
         const c = g.control;
         // Someone who joins while a question is shown or open plays from the next one (the page shows them as waiting or queued).
         const fromRound = c.r + (c.phase === 'ready' && !g.presentation?.shown ? 0 : 1);
@@ -253,15 +287,20 @@ export const buzzyRules = {
   },
   onBack(room) { broadcast(room); },
   onDrop(room) { broadcast(room); },
-  onGone(room) { broadcast(room); },
+  onGone(room, who) {
+    if (forget(room, room.game, who.id)) room.save();
+    broadcast(room);
+  },
   async onMessage(room, who, data, {at}) {
-    if (data?.t !== 'cmd' || typeof data.action !== 'string') return;
+    if (ignored(room, who)) return;
+    if (data?.t !== 'cmd' || typeof data.action !== 'string') { wasted(room, who); return; }
     try {
       const {value, changed} = await run(room, who, {...data, at});
-      if (changed) { room.save(); broadcast(room); }
+      if (changed) { room.save(); broadcast(room); } else if (data.action !== 'get') wasted(room, who);
       reply(room, who, data.rid, {ok: true, value});
     } catch (error) {
       if (!(error instanceof RuleError)) throw error;
+      wasted(room, who);
       reply(room, who, data.rid, {ok: false, error: error.message});
     }
   },
@@ -269,6 +308,8 @@ export const buzzyRules = {
     const [kind, r, a] = String(name).split(':');
     const c = room.game.control;
     if (kind !== 'expire' || Number(r) !== c.r || Number(a) !== c.a || c.phase !== 'open') return;
+    // #457: a First buzz round that has its buzz waits for the host's judgment, as on Firebase.
+    if (c.mode === 'first' && room.game.attempt.first) return;
     room.game.control = {...c, phase: 'closed', closedAt: room.now(), version: c.version + 1};
     room.save();
     broadcast(room);

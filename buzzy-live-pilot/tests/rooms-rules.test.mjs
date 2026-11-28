@@ -145,7 +145,8 @@ test('A removed player comes back active; moderation is the host\'s', async () =
   // The host's page also removes the connection; the player can join again with the code.
   await t.command(t.owner, 'kick', {id: ana.id});
   await t.join('Ana', {pk: 'test-player-key-2-xxxxxxxxxx', sid: 's2'});
-  assert.equal(t.game.moderation[ana.id], 'active');
+  assert.notEqual(t.game.moderation[ana.id], 'kicked');
+  assert.equal(t.game.members[ana.id]?.name, 'Ana');
   assert.equal(t.game.scores[ana.id], 0);
 });
 
@@ -176,4 +177,45 @@ test('A name already used in the room is refused (#449)', async () => {
   const other = await t.join('Anna 2');
   assert.equal(state(other).members[other.id].name, 'Anna 2');
   assert.equal(state(ana).members[ana.id].name, 'Anna');
+});
+
+test('Review fixes: flood guard, repeated ready, forgotten leavers, member cap, First buzz timer (#453 #454 #457)', async () => {
+  const {t, cmd, state, round} = await setup();
+  const ana = await t.join('Ana');
+  const bo = await t.join('Bo');
+  // #453: repeated ready messages make one change only.
+  await cmd(t.owner, 'publish', {presentationPatch: {r: 1, a: 1, text: 'Q', shown: false, loadKey: 'k1'}});
+  const before = t.received(bo).filter((m) => m.t === 'state').length;
+  for (let i = 0; i < 5; i++) await t.send(ana, {t: 'cmd', rid: `r${i}`, action: 'ready', key: 'k1', status: 'odd'});
+  assert.equal(t.received(bo).filter((m) => m.t === 'state').length, before + 1);
+  // #453: a participant sending many refused commands is ignored for a while, and others are not.
+  for (let i = 0; i < 40; i++) await t.send(ana, {t: 'cmd', rid: `f${i}`, action: 'grade'});
+  const answers = t.received(ana).filter((m) => m.t === 'res' && String(m.rid).startsWith('f')).length;
+  assert.ok(answers < 40, `answers stop: ${answers}`);
+  assert.equal((await cmd(bo, 'ready', {key: 'k1', status: 'ready'})).ok, true);
+  await t.advance(61_000);
+  assert.equal((await cmd(ana, 'ready', {key: 'k1', status: 'failed'})).ok, true, 'answered again after the pause');
+  // #457: the timer leaves a First buzz round that waits for judgment.
+  await cmd(t.owner, 'start', round({mode: 'first', durationMs: 5000}));
+  await cmd(bo, 'buzz', round());
+  await t.advance(6000);
+  assert.equal(t.game.control.phase, 'open');
+  assert.equal(state(t.owner).attempt.first.uid, bo.id);
+  // #454: someone who joins and leaves without playing is forgotten.
+  const cy = await t.join('Cy');
+  assert.ok(t.game.members[cy.id]);
+  await t.command(cy, 'leave');
+  await t.advance(1000);
+  assert.equal(t.game.members[cy.id], undefined);
+  assert.ok(t.game.members[bo.id], 'a player who buzzed is kept');
+});
+
+test('At most MAX_MEMBERS players are remembered (#454)', async () => {
+  const {MAX_MEMBERS} = await import('../rooms/rules.js');
+  const {t} = await setup();
+  const g = t.game;
+  for (let i = 0; i < MAX_MEMBERS; i++) g.members[`x${i}`] = {name: `P${i}`, at: 0, fromRound: 1};
+  const late = await t.join('Late');
+  assert.equal(t.received(late).filter((m) => m.t === 'room-full').length, 1);
+  assert.equal(g.members[late.id], undefined);
 });

@@ -67,6 +67,14 @@ await test('Host, players and viewer on network-kit rooms',async t=>{
    assert.equal((await state(host)).code,code);
    assert.equal((await state(host)).players.length,2);
   });
+  await t.test('A player who closes the tab and joins again keeps the score (#456)',async()=>{
+   const id=await a.evaluate(()=>window.BuzzyView.state.viewAs),context=a.context();
+   await a.close();a=await context.newPage();a.setDefaultTimeout(15000);a.on('pageerror',e=>h.pageErrors.push(e.message));
+   await a.goto('http://127.0.0.1:5173');await a.locator('#room-code').fill(code);await a.locator('#player-name').fill('Alex');await a.locator('.join-button').click();await ready(a);
+   assert.equal(await a.evaluate(()=>window.BuzzyView.state.viewAs),id);
+   assert.equal((await state(a)).players.find(p=>p.id===id).score,1);
+   assert.equal((await state(host)).players.length,2);
+  });
   await t.test('The viewer needs the link with its key; the code alone is not enough',async()=>{
    const bare=await page(1280);await bare.goto(`http://127.0.0.1:5173/viewer?room=${code}`);
    await bare.waitForFunction(()=>/viewer link is not valid|couldn’t connect|Retrying/i.test(document.body.innerText));

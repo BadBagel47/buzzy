@@ -9,7 +9,11 @@ const LOCAL_HOSTS=new Set(['127.0.0.1','localhost']);
 /** The room server: Buzzy's own Worker; locally `wrangler dev` (see wrangler.local.jsonc). */
 export function roomsServer(){return import.meta.env?.VITE_BUZZY_ROOMS_URL||(LOCAL_HOSTS.has(location.hostname)?'http://127.0.0.1:8787':'https://buzzy-rooms.trythis.one');}
 const VIEWER_KEY='buzzy-viewer-key:';
-const CLOSED_TEXT={4001:'You have been removed. Return to the start page to rejoin.',4002:'You are banned from this session.',4005:'Room full.',4007:'This viewer link is not valid any more. Ask the host for a new one.'};
+const CLOSED_TEXT={4001:'You have been removed. Return to the start page to rejoin.',4002:'You are banned from this session.',4005:'Room full.',4007:'This viewer link is not valid any more. Ask the host for a new one.',
+ // #455: each reason for a closed connection has its own message.
+ 4003:'This room is open in another tab or window of this browser.',4009:'Buzzy has been updated. Reload the page to continue.',4011:'You left the room.',4012:'Too many messages were sent from this page. Reload the page to continue.',4013:'This room has used all its messages for today. The host can start a new room.'};
+// Codes that mean the room itself is over (the host ended it, it expired or no longer exists).
+const ROOM_OVER=new Set([4000,4004]);
 let instance;
 export function getNkClient(){return instance??=Promise.resolve(makeClient());}
 
@@ -22,7 +26,7 @@ function session(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY))||{
 
 function makeClient(){
  const server=roomsServer();
- let room=null,roomCode='',joining=null,view=null,closed=null,rid=0;
+ let room=null,roomCode='',joining=null,view=null,closed=null,rid=0,joinWaiting=false;
  const views=new Set(),connections=new Set(),errors=new Set(),requests=new Map(),viewWaiters=[];
  const online=()=>!room||room.status==='online';
  const notifyConnection=()=>{for(const fn of connections)fn(online());};
@@ -30,14 +34,23 @@ function makeClient(){
   room=r;roomCode=r.code;closed=null;
   r.on('status',()=>notifyConnection());
   r.on('message',({data})=>{
+   // #454: a page whose name was refused, or that found the room full, gives its seat back at once.
+   if(data?.t==='name-taken'||data?.t==='room-full'){if(!joinWaiting)r.leave();return;}
    if(data?.t==='state'){view=data.v;viewWaiters.splice(0).forEach(resolve=>resolve());for(const fn of views)fn(view);}
    else if(data?.t==='res'){const pending=requests.get(data.rid);if(pending){requests.delete(data.rid);data.ok?pending.resolve(data.value):pending.reject(new Error(data.error||'Unable to complete this action.'));}}
   });
   r.on('closed',({code})=>{
-   closed=code;for(const p of requests.values())p.reject(new Error(CLOSED_TEXT[code]||'This room is no longer available.'));requests.clear();
+   if(room!==r)return;
+   closed={code};const text=CLOSED_TEXT[code]||(ROOM_OVER.has(code)?'This room is no longer available.':'The connection to the room was lost.');
+   for(const p of requests.values())p.reject(new Error(text));requests.clear();
    // Removed or banned: show it as Firebase does (the player's own status), then stop.
    if((code===4001||code===4002)&&view&&r.me){view={...view,moderation:{...view.moderation,[r.me]:code===4002?'banned':'kicked'}};for(const fn of views)fn(view);}
-   else{const error=Object.assign(new Error('This room is no longer available.'),{code:'room/not-found'});for(const fn of errors)fn(error);}
+   else{
+    // #455: only a room that is over ends the game on the page; other reasons get their own message, and after the
+    // kit gives up reconnecting (code 0) the page's Retry joins again.
+    const error=Object.assign(new Error(ROOM_OVER.has(code)?'This room is no longer available.':text),{code:ROOM_OVER.has(code)?'room/not-found':code===0?'network/timeout':`nk/${code}`});
+    for(const fn of errors)fn(error);
+   }
    notifyConnection();
   });
   notifyConnection();
@@ -56,7 +69,8 @@ function makeClient(){
   if(/\/viewer(\.html)?$/.test(location.pathname))// The room has one viewer seat: the same browser takes its own seat back, also from a new tab (identity per device).
   return enter(code,{role:'viewer',key:localStorage.getItem(VIEWER_KEY+code)||undefined,slot:'screen',identity:'device',name:'Viewer'});
   if(saved.role==='host')return enter(code,{name:'Host'});
-  return enter(code,{name:saved.name||'Player'});
+  // #456: a player is the same participant in every tab of this browser, so closing the tab does not lose the score.
+  return enter(code,{name:saved.name||'Player',identity:'device'});
  }
  async function currentView(code){await ensure(code);if(!view)await deadline(new Promise(resolve=>viewWaiters.push(resolve)));return view;}
  function request(action,input){
@@ -78,14 +92,16 @@ function makeClient(){
   const code=String(x.code||'').toUpperCase();
   if(x.action==='join'){
    const name=String(x.name||'').trim();if(!name||name.length>24)throw new Error('Name must contain 1–24 characters.');
-   const r=await enter(code,{name});
+   joinWaiting=true;let r;
+   try{r=await enter(code,{name,identity:'device'});}finally{joinWaiting=false;}
    // #449: the room refuses a name that is already used; wait for membership or that answer.
    const taken=await deadline(new Promise(resolve=>{
     const check=()=>{if(view?.members?.[r.me]){stop();resolve(false);}};
-    const stopMessage=r.on('message',({data})=>{if(data?.t==='name-taken'){stop();resolve(true);}});
+    const stopMessage=r.on('message',({data})=>{if(data?.t==='name-taken'||data?.t==='room-full'){stop();resolve(data.t);}});
     const stopView=(fn=>{views.add(fn);return ()=>views.delete(fn);})(check);
     const stop=()=>{stopMessage();stopView();};check();
    }));
+   if(taken==='room-full'){r.leave();room=null;view=null;throw Object.assign(new Error('Room full.'),{code:'nk/4005'});}
    if(taken){r.leave();room=null;view=null;throw Object.assign(new Error('That name is already taken in this room. Add a number or choose another name.'),{code:'name-taken'});}
    // The player page joins again as the same participant.
    r.disconnect();room=null;view=null;return {code};
@@ -137,7 +153,8 @@ function makeClient(){
   serverNow:()=>room?room.serverNow():Date.now(),
   // A page that leaves the room on purpose gives its seat back at once.
   setOnline:value=>{if(!value&&room&&!closed){room.leave();}},
-  reconnect:()=>{},
+  // #455: after the kit gave up (code 0), the next use joins the room again.
+  reconnect:()=>{if(closed?.code===0){room=null;closed=null;view=null;}},
   waitForConnection:()=>online()?Promise.resolve():new Promise(resolve=>{const stop=watchConnection(v=>{if(v){stop?.();resolve();}});}),
   viewerKey:()=>room?.inviteKeys?.viewer?.k||'',
  };

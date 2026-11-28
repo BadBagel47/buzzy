@@ -244,6 +244,8 @@ async function register(){
    stopWatch?.();stopOwn?.();
    stopWatch=client.watch(code,project,error=>{
     if(error?.code==='room/not-found'){endRoom();return;}
+    // #455: other reasons a network-kit room closed this screen (another window, a new version) are shown, not retried.
+    if(String(error?.code||'').startsWith('nk/')){setStatus(error.message,{error:true});return;}
     // Lost access (for example a dropped registration): register again while connected.
     if(connected&&!ended)queueMicrotask(()=>register().catch(fail));
    },{loads:false});

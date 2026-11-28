@@ -27,6 +27,7 @@ export default {
   heartbeatMs: 2_000,
   // Buzz order: the time a buzz reached the room minus half the response time, at most 100 ms.
   rttProbeMs: 10_000,
-  // A quiz evening sends few messages; this still leaves room for a long session.
-  maxMessagesPerDay: 60_000,
+  // A quiz evening sends few messages; the kit's default leaves room for a long session (#453: not lower, so one
+  // participant cannot use it up quickly).
+  maxMessagesPerDay: 150_000,
 };

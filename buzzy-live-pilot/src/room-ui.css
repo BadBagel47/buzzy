@@ -60,6 +60,8 @@ html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .studio-m
 html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .studio-modal .muted { color:#b5c7e0; }
 html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .studio-modal :is(.studio-close,.btn:not(.primary):not(.danger)) { background:#203753;color:#f1f6ff;border-color:#3a5273; }
 html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .studio-modal .btn.primary { background:#168565;border-color:#2fb88e;color:#fff; }
+/* #460: leaving the room is a warning on the player's dark dialog too. */
+html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .studio-modal .btn.danger { background:#b3263a;border-color:#e2546a;color:#fff; }
 html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .studio-modal .btn { min-height:44px; }
 /* A native dialog supplies top-layer isolation and keyboard focus containment. */
 .room-share-screen { box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:radial-gradient(ellipse at top,#1c3051,#0b192d 75%);color:#f1f6ff;overflow:auto; }

@@ -2,6 +2,8 @@
 {
   "name": "buzzy-rooms",
   "main": "worker/index.js",
+  // #408 G2: the pages too (npm run build:worker); requests that match no page reach the room server.
+  "assets": { "directory": "./dist-worker", "html_handling": "auto-trailing-slash", "not_found_handling": "none" },
   "compatibility_date": "2026-11-01",
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],

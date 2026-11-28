@@ -1,4 +1,4 @@
-name: Rooms - deploy network-kit room server
+name: Rooms - deploy network-kit room server and pages
 
 # #408: Buzzy's room server (buzzy-live-pilot/worker, rooms/, vendor/network-kit) as the Cloudflare Worker
 # buzzy-rooms on buzzy-rooms.trythis.one. Runs when the release branch changes it, so the room server and
@@ -9,11 +9,10 @@ name: Rooms - deploy network-kit room server
 on:
   push:
     branches: [release]
+    # #408 G2: the Worker also serves the pages, so any change to the app deploys it.
     paths:
-      - 'buzzy-live-pilot/rooms/**'
-      - 'buzzy-live-pilot/worker/**'
-      - 'buzzy-live-pilot/vendor/network-kit/**'
-      - 'buzzy-live-pilot/wrangler.jsonc'
+      - 'buzzy-live-pilot/**'
+      - '!buzzy-live-pilot/tests/**'
       - '.github/workflows/deploy-rooms.yml'
   workflow_dispatch:
 
@@ -58,11 +57,11 @@ jobs:
         if: steps.token.outputs.skip != 'true'
         # #431: the Cloudflare token is only given to the deploy step, and packages run no install scripts.
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test the rules and the network-kit copy
+      - name: Test the rules and the network-kit copy, and build the pages
         if: steps.token.outputs.skip != 'true'
         run: |
-          node --test tests/rooms-rules.test.mjs
-          node vendor/network-kit/smoke.mjs --options rooms/options.js
+          npm run test:config
+          npm run build:worker
       - name: Deploy and check
         if: steps.token.outputs.skip != 'true'
         env:
@@ -96,3 +95,6 @@ jobs:
             echo "::error::$url/rooms did not answer with version $want within 3 minutes (last: $body)"; exit 1
           fi
           echo "Room server network-kit $want on $url" >> "$GITHUB_STEP_SUMMARY"
+          # The pages come from the same Worker (#408 G2).
+          curl -fsS "${edge[@]}" "$url/" | grep -q 'id="host-entry"' || { echo "::error::$url/ does not serve Buzzy's start page"; exit 1; }
+          echo "Pages served on $url" >> "$GITHUB_STEP_SUMMARY"

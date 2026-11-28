@@ -18,7 +18,7 @@ Förslag 2026-11-21: fokus på flytten till network-kit (#408). Körning A (#441
 
 - **G** – stark modell, hög nivå – Firebase tas bort (#408 steg 5, användarens begäran 2026-11-28; föreslagen ordning, väntar på körbesked per steg)
   - G1 (**publicerat 2026-11-28**, `ae15857`) – network-kit för alla nya rum: valet på startsidan tas bort, och texterna följer ett system (6 teckens kod, integritetstexten, rummets livslängd i Settings, en viewerskärm). Firebase-koden finns kvar, så det går att backa.
-  - G2 – sidorna flyttar från Firebase Hosting till Workern på `buzzy.trythis.one`; publiceringen blir ett Cloudflare-flöde; proven körs mot lokal rumsserver i stället för Firebase-emulatorn. Kräver användaren: DNS-posten för `buzzy.trythis.one` i Cloudflare och den egna domänen i Firebase-konsolen.
+  - G2 – sidorna flyttar från Firebase Hosting till Workern på `buzzy.trythis.one`; publiceringen blir ett Cloudflare-flöde. Kräver användaren: DNS-posten för `buzzy.trythis.one` i Cloudflare och den egna domänen i Firebase-konsolen. **2026-11-28, G2a källändring och lokalt prov:** Workern serverar sidorna (`npm run build:worker` bygger `dist-worker/` med säkerhetsrubriker i `_headers`; sidorna ansluter till rummen på sin egen adress); `deploy-rooms.yml` bygger och publicerar sidorna med rumsservern på `buzzy-rooms.trythis.one`. Lokalt prov: host, spelare och viewer från en Worker utan fel. Proven flyttas från Firebase-emulatorn i G3 i stället, när Firebase-koden tas bort.
   - G3 – Firebase-koden, databasreglerna, `ops/`, Firebase-arbetsflödena och beroendet tas bort, efter en återställningstagg.
   - G4 – användaren stänger Firebase-projektet (raderar databasens data, eventuellt projektet).
 - **C** – stark modell, medelnivå – Det som stör egna prov på Firebase

@@ -7,7 +7,8 @@ import {deadline} from './connection.js';
 
 const LOCAL_HOSTS=new Set(['127.0.0.1','localhost']);
 /** The room server: Buzzy's own Worker; locally `wrangler dev` (see wrangler.local.jsonc). */
-export function roomsServer(){return import.meta.env?.VITE_BUZZY_ROOMS_URL||(LOCAL_HOSTS.has(location.hostname)?'http://127.0.0.1:8787':'https://buzzy-rooms.trythis.one');}
+// #408 G2: pages built for the Worker (VITE_BUZZY_ROOMS_URL=same-origin) use the address they were loaded from.
+export function roomsServer(){const set=import.meta.env?.VITE_BUZZY_ROOMS_URL;if(set==='same-origin')return location.origin;return set||(LOCAL_HOSTS.has(location.hostname)?'http://127.0.0.1:8787':'https://buzzy-rooms.trythis.one');}
 const VIEWER_KEY='buzzy-viewer-key:';
 const CLOSED_TEXT={4001:'You have been removed. Return to the start page to rejoin.',4002:'You are banned from this session.',4005:'Room full.',4007:'This viewer link is not valid any more. Ask the host for a new one.',
  // #455: each reason for a closed connection has its own message.

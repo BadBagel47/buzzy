@@ -7,6 +7,7 @@
 **/.env
 **/.env.*
 ci-reports/
+buzzy-live-pilot/dist-worker/
 buzzy-live-pilot/reports/*
 buzzy-live-pilot/firebase.hosting-ci.json
 buzzy-live-pilot/host.html

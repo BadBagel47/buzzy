@@ -9,6 +9,9 @@ export async function browserHarness(onPage=async()=>{}){
   let browser;
   try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});}
   catch(error){await server.close();throw error;}
+  // #408 G1: new rooms are network-kit rooms; these Firebase tests keep making Firebase rooms until G2 moves them.
+  const newContext=browser.newContext.bind(browser);
+  browser.newContext=async(...args)=>{const context=await newContext(...args);await context.addInitScript(()=>{try{if(!localStorage.getItem('buzzy-room-server'))localStorage.setItem('buzzy-room-server','firebase');}catch{}});return context;};
   const pageErrors=[];
   return {browser,pageErrors,
     async page(width=390){const context=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});const page=await context.newPage();page.on('pageerror',error=>pageErrors.push(error.message));await onPage(page);await page.goto('http://127.0.0.1:5173/');await page.waitForFunction(async()=>{const c=await import('/src/client.js').then(m=>m.getClient());return !!c.uid;});return page;},

@@ -10,17 +10,16 @@ function error(input,id,message){input.setAttribute('aria-invalid',String(!!mess
 code.addEventListener('input',()=>{code.value=normalize(code.value);error(code,'code-error','');});name.addEventListener('input',()=>error(name,'name-error',''));
 const prefilled=new URL(location.href).searchParams.get('room');if(prefilled&&isRoomCode(prefilled))code.value=prefilled;
 let busy=false,pending,client,stopConnection;
-// #408: during the trial the host chooses the room server for a new room; players follow the code's length.
-const serverChoice=document.getElementById('room-server');
-if(serverChoice){serverChoice.checked=localStorage.getItem(BACKEND_KEY)==='network-kit';serverChoice.addEventListener('change',()=>{localStorage.setItem(BACKEND_KEY,serverChoice.checked?'network-kit':'firebase');pending=null;});}
-const hostOnNetworkKit=()=>!!serverChoice?.checked;
+// #408 G1: every new room is a network-kit room. Until Firebase is removed (G3), the Firebase tests set
+// localStorage 'buzzy-room-server' to 'firebase' so they can still create Firebase rooms; nothing on the page offers it.
+const hostOnNetworkKit=()=>localStorage.getItem(BACKEND_KEY)!=='firebase';
 const createKey='buzzy-pending-room-create';
 function resume(){if(pending&&!busy&&(pending.role==='host'||(pending.input.code===code.value&&pending.input.name===name.value.trim())))enter(pending.role);}
 function createCommand(){let id=sessionStorage.getItem(createKey);if(!id){id=crypto.randomUUID();sessionStorage.setItem(createKey,id);}return {action:'create',commandId:id};}
 async function enter(role){
  if(busy)return;
  if(role==='player'){
-  code.value=normalize(code.value);const ce=isRoomCode(code.value)?'':'Enter the room code from your host (4 or 6 characters).',ne=name.value.trim()?'':'Enter your name.';
+  code.value=normalize(code.value);const ce=isRoomCode(code.value)?'':'Enter the 6-character room code from your host.',ne=name.value.trim()?'':'Enter your name.';
   error(code,'code-error',ce);error(name,'name-error',ne);if(ce){code.focus();return;}if(ne){name.focus();return;}
  }
  busy=true;host.disabled=true;form.querySelector('button').disabled=true;status.hidden=false;status.textContent=role==='host'?'Creating your room…':'Joining your room…';

@@ -8,10 +8,11 @@ export function loadLibrary(){
  try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');return Array.isArray(saved?.questions)?libraryQuestions(saved.questions):[];}catch{return [];}
 }
 let last='';
-export function saveLibrary(questions){
+export function saveLibrary(questions,{allowEmpty=false}={}){
  const list=libraryQuestions(questions),text=JSON.stringify(list);if(text===last)return;last=text;
- // An empty list (for example an older room without questions) never replaces a saved library.
- if(!list.length)return;
+ // An empty list (for example an older room without questions) never replaces a saved library,
+ // unless the host deleted the last questions themselves (#464).
+ if(!list.length&&!allowEmpty)return;
  try{localStorage.setItem(KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),questions:list}));}catch{}
 }
 // A copy for a new quiz: nothing is played, started or skipped yet, and ids are unique within the room.

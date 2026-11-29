@@ -101,7 +101,7 @@ await test('Viewer screen shows the host-selected question state without becomin
 
   // Host choices hide and show each part.
   await idle(host);await host.locator('#room-viewer').click();await host.locator('.studio-modal .viewer-settings').waitFor();
-  await host.locator('.studio-modal .viewer-settings-count',{hasText:'1 screen connected'}).waitFor();await host.waitForTimeout(400);await host.locator('.studio-modal').screenshot({path:'reports/host-viewer-settings-390.png'});
+  await host.locator('.studio-modal .viewer-settings-count',{hasText:'Viewer screen connected'}).waitFor();await host.waitForTimeout(400);await host.locator('.studio-modal').screenshot({path:'reports/host-viewer-settings-390.png'});
   assert.equal(await host.locator('.studio-modal .viewer-settings-actions a').getAttribute('href'),`http://127.0.0.1:5173/viewer?room=${code}`);
   await hostToggle(host,'viewerBuzzOrder',false);await viewer.waitForFunction(()=>!document.querySelector('#buzzlist .row')&&!document.getElementById('main').classList.contains('res'));
   await hostToggle(host,'viewerQuestion',false);await viewer.waitForFunction(()=>document.getElementById('qtext').hidden);

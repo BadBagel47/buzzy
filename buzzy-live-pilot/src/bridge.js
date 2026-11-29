@@ -86,7 +86,7 @@ async function operation(fn,{save=true}={}){
 }
 async function afterIdle(fn){while(busy)await new Promise(resolve=>idleWaiters.push(resolve));return fn();}
 function scheduleSave(){
- if(isHost&&s.networkReady)saveLibrary(s.questions);
+ if(isHost&&s.networkReady)saveLibrary(s.questions,{allowEmpty:!!s.questionsDeleted});
  if(!isHost||local||!s.networkReady||busy||exitTask||!connected)return;
  const cfg=sharedSettings();if(JSON.stringify(privateUi())===savedPrivate&&JSON.stringify(cfg)===savedSettings&&s.questionShown===!!latest.presentation?.shown)return;
  clearTimeout(saveTimer);saveTimer=setTimeout(()=>operation(async()=>{}),60);

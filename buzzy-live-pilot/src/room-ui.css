@@ -398,3 +398,6 @@ html[data-network-role=host] .question-library-help { font-size:var(--host-small
 html[data-network-role=host][data-host-theme=dark] .question-library-help { color:#a9b7c9; }
 html[data-network-role=host] .question-library-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
 html[data-network-role=host] .question-library-actions .btn { width:100%;justify-content:center; }
+
+/* #464: Delete question sits under Save question in the question editor. */
+html[data-network-role=host] .studio-modal .question-delete { margin-top:10px; }

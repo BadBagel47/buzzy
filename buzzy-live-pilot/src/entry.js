@@ -10,6 +10,8 @@ function error(input,id,message){input.setAttribute('aria-invalid',String(!!mess
 code.addEventListener('input',()=>{code.value=normalize(code.value);error(code,'code-error','');});name.addEventListener('input',()=>error(name,'name-error',''));
 const prefilled=new URL(location.href).searchParams.get('room');if(prefilled&&isRoomCode(prefilled))code.value=prefilled;
 let busy=false,pending,client,stopConnection;
+// A status of two sentences shows them on two lines (#462), for example "Connection is taking too long." / "Check your connection and try again."
+const lines=text=>String(text||'').replace(/\. (?=[A-Z])/,'.\n');
 // #459: while a room is being created or joined, the pressed button says so and both buttons look disabled,
 // so nobody thinks nothing happened. The status line below stays for screen readers and longer waits.
 const joinButton=form.querySelector('button'),labels=new Map([[joinButton,joinButton.querySelector('span')?.textContent||'Join game'],[host,host.firstChild?.textContent?.trim()||'Host a game']]);
@@ -57,7 +59,7 @@ async function enter(role){
   else if(role==='player'&&e.message==='Room not found.'){
    error(code,'code-error',"We couldn’t find a room with that code.");
    status.textContent='';status.hidden=true;code.focus({preventScroll:true});
-  }else status.textContent=e.code==='PERMISSION_DENIED'?'Unable to join this room. Check the code with your host.':e.message;
+  }else status.textContent=lines(e.code==='PERMISSION_DENIED'?'Unable to join this room. Check the code with your host.':e.message);
   busy=false;setBusy(role,false);
  }
 

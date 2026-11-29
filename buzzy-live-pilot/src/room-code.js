@@ -9,5 +9,8 @@ export const isNetworkKitCode=code=>NK_CODE_PATTERN.test(String(code||''));
 export const isRoomCode=code=>isFirebaseCode(code)||isNetworkKitCode(code);
 // sessionStorage key for "the room this tab is in" ({code, role, name}); read after a reload.
 export const SESSION_KEY='buzzy-spark-ui-session';
-// The host's choice of room server for new rooms during the trial (#408): 'firebase' or 'network-kit'.
+// The trial's saved choice of room server (#408). No longer read: the start page removes it, since a saved
+// 'firebase' made new rooms Firebase rooms on pages that cannot reach Firebase (#461).
 export const BACKEND_KEY='buzzy-room-server';
+// Only the Firebase tests set this, until Firebase is removed (#408 G3).
+export const TEST_FIREBASE_KEY='buzzy-test-firebase-rooms';

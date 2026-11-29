@@ -27,7 +27,7 @@ async function roomServer(){
 await test('Host, players and viewer on network-kit rooms',async t=>{
  const rooms=await roomServer();
  const h=await browserHarness();
- const page=async(width=390)=>{const context=await h.browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});await context.addInitScript(()=>localStorage.setItem('buzzy-room-server','network-kit'));const p=await context.newPage();p.on('pageerror',e=>h.pageErrors.push(e.message));p.setDefaultTimeout(15000);await p.goto('http://127.0.0.1:5173');return p;};
+ const page=async(width=390)=>{const context=await h.browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});await context.addInitScript(()=>localStorage.setItem('buzzy-test-firebase-rooms','0'));const p=await context.newPage();p.on('pageerror',e=>h.pageErrors.push(e.message));p.setDefaultTimeout(15000);await p.goto('http://127.0.0.1:5173');return p;};
  try{
   let host,a,b,cleo,code;
   await t.test('A new room is a network-kit room with a 6-character code',async()=>{
@@ -35,6 +35,10 @@ await test('Host, players and viewer on network-kit rooms',async t=>{
    await host.locator('#host-entry').click();await ready(host);
    code=(await state(host)).code;assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);
    assert.equal(await host.locator('#room-server').count(),0,'the start page offers no choice of room server');
+   // #461: an old saved choice of 'firebase' from the trial is ignored and removed.
+   const old=await page();await old.evaluate(()=>localStorage.setItem('buzzy-room-server','firebase'));await old.reload();
+   assert.equal(await old.evaluate(()=>localStorage.getItem('buzzy-room-server')),null);
+   await old.locator('#host-entry').click();await ready(old);assert.match((await state(old)).code,/^[A-HJ-NP-Z2-9]{6}$/);await old.close();
   });
   await t.test('Players join with the code and see the question when the host opens it',async()=>{
    for(const name of ['Alex','Anna']){const p=await page();await p.locator('#room-code').fill(code.toLowerCase());await p.locator('#player-name').fill(name);await p.locator('.join-button').click();await ready(p);if(name==='Alex')a=p;else b=p;}

@@ -1,4 +1,4 @@
-import {isRoomCode,isNetworkKitCode,SESSION_KEY,BACKEND_KEY} from './room-code.js';
+import {isRoomCode,isNetworkKitCode,SESSION_KEY,BACKEND_KEY,TEST_FIREBASE_KEY} from './room-code.js';
 import {deadline} from './connection.js';
 import {clientOf} from './backend.js';
 import {installStaleChunkReload} from './stale-chunks.js';
@@ -20,9 +20,10 @@ function setBusy(role,on){
  const span=joinButton.querySelector('span');if(span)span.textContent=pressed===joinButton&&text?text:labels.get(joinButton);
  if(host.firstChild?.nodeType===3)host.firstChild.textContent=(pressed===host&&text?text:labels.get(host))+' ';
 }
-// #408 G1: every new room is a network-kit room. Until Firebase is removed (G3), the Firebase tests set
-// localStorage 'buzzy-room-server' to 'firebase' so they can still create Firebase rooms; nothing on the page offers it.
-const hostOnNetworkKit=()=>localStorage.getItem(BACKEND_KEY)!=='firebase';
+// #408 G1: every new room is a network-kit room. #461: the trial's saved choice is removed, so an old 'firebase'
+// cannot send the host to Firebase. Until Firebase is removed (G3), only the Firebase tests set TEST_FIREBASE_KEY.
+try{localStorage.removeItem(BACKEND_KEY);}catch{}
+const hostOnNetworkKit=()=>{try{return localStorage.getItem(TEST_FIREBASE_KEY)!=='1';}catch{return true;}};
 const createKey='buzzy-pending-room-create';
 function resume(){if(pending&&!busy&&(pending.role==='host'||(pending.input.code===code.value&&pending.input.name===name.value.trim())))enter(pending.role);}
 function createCommand(){let id=sessionStorage.getItem(createKey);if(!id){id=crypto.randomUUID();sessionStorage.setItem(createKey,id);}return {action:'create',commandId:id};}

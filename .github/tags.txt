@@ -4,3 +4,4 @@
 fore-viewer 9916e8f7fb5f8b904a3b9d27bc0dcde540b5d63b Before the viewer (#347); made by the owner via Releases
 fore-cloudflare ad7932d914837b69cf5283849b6e2cf58651a8d6 Before the move to Cloudflare (#408); made by the owner via Releases
 published-2026-11-18 05c5b83308b6562d48e1be66c383d579051ce60d Live publication run 44246876775 (#409)
+fore-g3 d2bdb0ae1528f47cba41ceb418936b42fd9a83a2 Before Firebase is removed (#408 G3); buzzy.trythis.one on the Worker, Firebase code still present

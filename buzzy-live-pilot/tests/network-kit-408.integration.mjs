@@ -13,6 +13,8 @@ const ready=p=>p.waitForFunction(()=>window.BuzzyView?.state.networkReady===true
 const idle=p=>p.waitForFunction(()=>!document.documentElement.hasAttribute('data-network-busy'));
 
 async function roomServer(){
+ // Reuse a room server that is already running (npm test starts one).
+ try{if((await fetch('http://127.0.0.1:8787/rooms')).ok)return {stop(){},log:()=>''};}catch{}
  const dir=mkdtempSync(path.join(tmpdir(),'buzzy-rooms-'));
  const child=spawn(process.execPath,[path.join(root,'node_modules/wrangler/bin/wrangler.js'),'dev','--config','wrangler.local.jsonc','--port','8787','--ip','127.0.0.1','--persist-to',dir],{cwd:root,stdio:['ignore','pipe','pipe']});
  let log='';child.stdout.on('data',d=>log+=d);child.stderr.on('data',d=>log+=d);
@@ -27,7 +29,7 @@ async function roomServer(){
 await test('Host, players and viewer on network-kit rooms',async t=>{
  const rooms=await roomServer();
  const h=await browserHarness();
- const page=async(width=390)=>{const context=await h.browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});await context.addInitScript(()=>localStorage.setItem('buzzy-test-firebase-rooms','0'));const p=await context.newPage();p.on('pageerror',e=>h.pageErrors.push(e.message));p.setDefaultTimeout(15000);await p.goto('http://127.0.0.1:5173');return p;};
+ const page=async(width=390)=>{const context=await h.browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});const p=await context.newPage();p.on('pageerror',e=>h.pageErrors.push(e.message));p.setDefaultTimeout(15000);await p.goto('http://127.0.0.1:5173');return p;};
  try{
   let host,a,b,cleo,code;
   await t.test('A new room is a network-kit room with a 6-character code',async()=>{

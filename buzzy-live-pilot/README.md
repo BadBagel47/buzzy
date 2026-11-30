@@ -1,41 +1,26 @@
-# #288 — Spark HTTPS-pilot, förberedd men inte publicerad
+# Buzzy
 
-Modell för detta paket: GPT-6.1 Sol, högt resonemang. Fortsättning på #287, i separat mapp. Originalet `buzzy-spark-app` och tidigare referenser är bevarade. Användaren har godkänt förberedelserna, inte en automatisk publicering eller betalplansändring.
+Mobile-first quiz with buzzers. Live at https://buzzy.trythis.one.
 
-## Två uttryckliga byggmål
+Buzzy runs as one Cloudflare Worker, `buzzy-rooms` (network-kit 0.22.0 in `vendor/network-kit/`):
 
-`npm run build` bygger det lokala emulatorläget till `dist`. Det accepterar endast localhost/127.0.0.1 och använder demo-buzzy-ui.
+- the pages, built from `app/` and `src/` into `dist-worker/` (`npm run build:worker`), with security headers in `_headers`;
+- the rooms, with Buzzy's game rules in `rooms/rules.js` and room options in `rooms/options.js`.
 
-`npm run build:pilot` bygger till **dist-pilot** med den redan mottagna offentliga konfigurationen för **buzzy-197dc**, Realtime Database i europe-west1. Det kräver en godkänd HTTPS-origin: standardadresserna buzzy-197dc.web.app/firebaseapp.com eller projektets kanaladress buzzy-197dc--pilot-….web.app. Inga emulatorfunktioner anropas i detta läge. Fel adress/projekt ger fel före SDK-start; inget runtimeval från URL-parametrar eller demofallback. Hostkontroll sker fortfarande genom Auth UID och databasregler, inte genom origin-kontrollen.
+Firebase was used until 2026-11-30 (#408). Its code is in the history before the tag `fore-g3`; the notes for the earlier Firebase pilot are in `legacy-generator/README-firebase-pilot-288.md`.
 
-Pilotbyggets livekonfiguration är aktiv i just det byggda paketet; paketet har **inte** laddats upp, och inga verkliga Auth-/databasanrop har utförts. Den offentliga apiKey är klientkonfiguration och ger inte deploybehörighet.
-
-## Reproducera kontrollerna
-
-Node24, Java21, Chromium och npm behövs. Behåll den bifogade systermappen buzzy-output med de frysta UI-referenserna.
+## Commands (Node 24)
 
 ```sh
-NPM_CONFIG_CACHE=/tmp/buzzy-npm-cache npm ci --no-audit --no-fund
-npm run test:config
-npm run build
-npm test
-npm run test:production
-npm run build:pilot
-npm run test:pilot
+npm ci
+npm run test:config      # rules in Node, page build, question library, network-kit smoke test
+npm test                 # all browser tests against a local room server (wrangler dev)
+npm run test:production  # the built pages and rooms from one local Worker
+npm run dev              # pages at http://127.0.0.1:5173 (start `npm run rooms` alongside)
 ```
 
-Emulatorproven startar/stänger sina tjänster på 9099/9000/5173. Kör dem sekventiellt med #287/#286/#277. `test:pilot` kör den riktiga pilotbundlen på simulerade HTTPS-origins i Chromium. Alla externa anrop fångas lokalt: Auth nekas av en testfixture. Det verifierar SDK-routing, CSP och säker felhantering, **inte** lyckad molninloggning eller anslutning till verklig RTDB. Inga Firebase-token eller privata nycklar skapas/sparas av provet.
+Browser tests need Chromium (`CHROMIUM_PATH`) and the Inter font for the layout tests.
 
-## Driftfiler och resurser
+## Publishing
 
-`firebase.pilot.json` pekar Hosting på dist-pilot och reglerna på den kända databasinstansen. Ingen Functions-konfiguration finns. `.firebaserc` behåller demoprojektet; ett riktigt projekt måste anges uttryckligen vid en framtida publicering. Hosting cachelagrar hashade tillgångar långvarigt och HTML utan cache. CSP begränsar anslutningar till Firebase och är provad med byggda sidan. Befintlig inline-JS/CSS kräver unsafe-inline; detta är inte en nonce-baserad strikt CSP. Frågebilder på en HTTPS-pilot bör använda HTTPS.
-
-Samma låga löpande trafik som #287: inga timer-tickskrivningar, individuella små händelser, ändrade metadatafält och inget bibliotek-/historikflöde till spelarna. Samma provisoriska 12 platser. Ingen ny kapacitets-/kvotgaranti. Konfetti #283/#284 väntar separat.
-
-## Webbaserat publiceringsspår #289
-
-Den här mappen ingår nu i det separat förberedda GitHub-paketet #289. Se ../README.md och ../docs/WEBBSETUP.md. Användaren ska inte behöva installera CLI eller köra terminalkommandon. Google-inloggning sker via GitHubs OIDC/Workload Identity Federation, med tillfällig åtkomst och två separata tjänstekonton. Ingen privat nyckelfil eller interaktiv Firebase-inloggning ska efterfrågas.
-
-Manuell inventering läser och sparar befintliga regler/releasemetadata före ändring. Regler publiceras efter granskning i Firebase-konsolen, inte av CI. Pilotflödet kontrollerar aktuell projekt-/plan-/Auth-/databas-/site-/API-status och en granskad regelhash, och skapar endast en endagspreview i Hosting-kanalen pilot. Den genererade firebase.hosting-ci.json innehåller enbart Hosting, med fast site. Auth-domänsynk är avstängd. Huvudpublicering är ett senare beslut.
-
-Molnbehörighet, GitHub-körning och faktisk mobilanslutning är ännu inte verifierade. Varken detta paket eller #288 har publicerats. Originalet i /workspace/buzzy-live-pilot är bevarat. Nätverksdomänerna för tidigare Codex-login är aktiva i revision 7 men behövs inte som en ny användaråtgärd för GitHub-spåret.
+Pushing `main` to the `release` branch runs `.github/workflows/deploy-rooms.yml`: the whole test suite, then `wrangler deploy` to buzzy.trythis.one and buzzy-rooms.trythis.one. See `docs/HANDOFF.md` and `docs/WORKING_AGREEMENTS.md`.

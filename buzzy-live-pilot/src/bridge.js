@@ -338,7 +338,7 @@ for(const type of ['click','change','drop','keydown'])document.addEventListener(
 let starting,startupRetry,startupRetryDelay=2000;
 function playerStartupMessage(error){
  const code=String(error?.code||'');
- if(error?.message==='This room is no longer available.')return 'This room is no longer available. Ask your host for a new room code.';
+ if(error?.message==='This room is no longer available.'||error?.message==='Room not found.')return 'This room is no longer available. Ask your host for a new room code.';
  if(error?.message==='You are banned from this session.')return 'You can’t rejoin this room. Ask your host for help.';
  if(error?.message==='No room selected. Return to the start page to create or join a room.'||error?.message==='Join this room from the start page first.')return 'Your room session could not be restored. Return to the start page and join the room again.';
  if(code.startsWith('auth/'))return 'We couldn’t sign in to reconnect to this room. Check your connection and try again.';

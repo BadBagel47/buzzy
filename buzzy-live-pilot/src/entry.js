@@ -1,4 +1,4 @@
-import {isRoomCode,isNetworkKitCode,SESSION_KEY,BACKEND_KEY,TEST_FIREBASE_KEY} from './room-code.js';
+import {isRoomCode,SESSION_KEY,BACKEND_KEY} from './room-code.js';
 import {deadline} from './connection.js';
 import {clientOf} from './backend.js';
 import {installStaleChunkReload} from './stale-chunks.js';
@@ -22,10 +22,8 @@ function setBusy(role,on){
  const span=joinButton.querySelector('span');if(span)span.textContent=pressed===joinButton&&text?text:labels.get(joinButton);
  if(host.firstChild?.nodeType===3)host.firstChild.textContent=(pressed===host&&text?text:labels.get(host))+' ';
 }
-// #408 G1: every new room is a network-kit room. #461: the trial's saved choice is removed, so an old 'firebase'
-// cannot send the host to Firebase. Until Firebase is removed (G3), only the Firebase tests set TEST_FIREBASE_KEY.
+// #461: the trial's saved choice of room server is removed; every room is a network-kit room.
 try{localStorage.removeItem(BACKEND_KEY);}catch{}
-const hostOnNetworkKit=()=>{try{return localStorage.getItem(TEST_FIREBASE_KEY)!=='1';}catch{return true;}};
 const createKey='buzzy-pending-room-create';
 function resume(){if(pending&&!busy&&(pending.role==='host'||(pending.input.code===code.value&&pending.input.name===name.value.trim())))enter(pending.role);}
 function createCommand(){let id=sessionStorage.getItem(createKey);if(!id){id=crypto.randomUUID();sessionStorage.setItem(createKey,id);}return {action:'create',commandId:id};}
@@ -38,12 +36,11 @@ async function enter(role){
  busy=true;setBusy(role,true);status.hidden=false;status.textContent=role==='host'?'Creating your room…':'Joining your room…';
  try{
   const input=role==='host'?createCommand():{action:'join',code:code.value,name:name.value.trim()};
-  const nk=role==='host'?hostOnNetworkKit():isNetworkKitCode(input.code);
-  const key=JSON.stringify({...input,nk});
+  const key=JSON.stringify(input);
   if(!pending||pending.key!==key)pending={key,role,input,task:null};
   const attempt=pending;
   attempt.task??=(async()=>{
-   client=await clientOf(nk);
+   client=await clientOf();
    stopConnection??=client.watchConnection(value=>{if(value)resume();});
    await client.waitForConnection();
    const result=await client.command(input);
@@ -59,7 +56,7 @@ async function enter(role){
   else if(role==='player'&&e.message==='Room not found.'){
    error(code,'code-error',"We couldn’t find a room with that code.");
    status.textContent='';status.hidden=true;code.focus({preventScroll:true});
-  }else status.textContent=lines(e.code==='PERMISSION_DENIED'?'Unable to join this room. Check the code with your host.':e.message);
+  }else status.textContent=lines(e.message);
   busy=false;setBusy(role,false);
  }
 

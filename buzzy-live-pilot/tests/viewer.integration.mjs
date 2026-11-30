@@ -21,7 +21,9 @@ await test('Viewer screen shows the host-selected question state without becomin
   const host=await page();await host.locator('#host-entry').click();await ready(host);const code=await host.evaluate(()=>window.BuzzyView.state.code);
   const player=await page();await player.locator('#room-code').fill(code);await player.locator('#player-name').fill('Ada');await player.locator('.join-button').click();await ready(player);
 
-  const viewer=await page({width:1280,height:720,mobile:false,path:`/viewer?room=${code}`});await viewerReady(viewer);
+  // #408: the viewer screen joins with its own link; the code alone is not enough.
+  const viewerLink=new URL(await host.evaluate(()=>window.BuzzyNetwork.viewerUrl())),viewerPath=viewerLink.pathname+viewerLink.search+viewerLink.hash;
+  const viewer=await page({width:1280,height:720,mobile:false,path:viewerPath});await viewerReady(viewer);
   // A new viewer starts switched off and shows only the logo until the host turns it on (#355/#356).
   await viewer.locator('#v-off.on .logo-big').waitFor();assert.equal(await viewer.locator('#topbar.on').count(),0);
   await viewer.waitForTimeout(1100);
@@ -44,25 +46,26 @@ await test('Viewer screen shows the host-selected question state without becomin
   assert.equal(await host.evaluate(()=>window.BuzzyView.state.players.length),1);assert.equal(await player.evaluate(()=>window.BuzzyView.state.players.length),1);
   report.checks.push('Viewer opens from /viewer?room=CODE, takes a viewer seat but no player seat, member or score; host sees one connected screen');
 
-  // A viewer may only read round data. It cannot change game state or read host-only data.
+  // A viewer may only show the game. It cannot run host or player commands or read the host's data (#408: refused by the room).
   const denied=await viewer.evaluate(async code=>{
-   const c=await import('/src/client.js').then(m=>m.getClient()),{ref,set,update}=await import('/tests/raw-client.js');
+   const c=await import('/src/nk-client.js').then(m=>m.getNkClient());
    const attempt=async fn=>{try{await fn();return 'allowed';}catch(e){return e.code||e.message;}};
+   const control=await c.room(code).control();const round={code,roundId:control.r,attempt:control.a};
    return {
-    control:await attempt(()=>update(ref(c.db,`rooms/${code}/control`),{phase:'open'})),
-    score:await attempt(()=>set(ref(c.db,`rooms/${code}/scores/${c.uid}`),5)),
-    member:await attempt(()=>set(ref(c.db,`rooms/${code}/members/${c.uid}`),{name:'Sneaky'})),
-    settings:await attempt(()=>set(ref(c.db,`rooms/${code}/settings/viewerTimer`),false)),
-    meta:await attempt(()=>c.read(`rooms/${code}/meta`)),
-    priv:await attempt(()=>c.read(`rooms/${code}/private`)),
-    archive:await attempt(()=>c.read(`rooms/${code}/archive`)),
-    viewers:await attempt(()=>c.read(`rooms/${code}/viewers`)),
+    start:await attempt(()=>c.command({action:'start',...round})),
+    buzz:await attempt(()=>c.command({action:'buzz',...round})),
+    publish:await attempt(()=>c.command({action:'publish',code,settingsPatch:{viewerTimer:false}})),
+    adjust:await attempt(()=>c.command({action:'adjust',code,playerId:'x',delta:5})),
+    priv:await attempt(()=>c.room(code).hostState()),
+    archive:await attempt(()=>c.room(code).archive()),
    };
   },code);
-  for(const [k,v] of Object.entries(denied))assert.notEqual(v,'allowed',`viewer ${k} access must be denied: ${JSON.stringify(denied)}`);
-  const outsider=await page();const unregistered=await outsider.evaluate(async code=>{const c=await import('/src/client.js').then(m=>m.getClient());try{await c.read(`rooms/${code}/presentation`);return 'allowed';}catch(e){return e.code||e.message;}},code);
-  assert.notEqual(unregistered,'allowed');
-  report.checks.push('Viewer is denied writes to control, scores, members and settings and reads of meta, private, archive and the viewer list; an unregistered user cannot read the question');
+  for(const [k,v] of Object.entries(denied))assert.notEqual(v,'allowed',`viewer ${k} must be refused: ${JSON.stringify(denied)}`);
+  const outsider=await page({width:1280,height:720,mobile:false,path:`/viewer?room=${code}`});
+  await outsider.waitForFunction(()=>/viewer link is not valid|couldn’t connect|Retrying/i.test(document.body.innerText));
+  assert.equal(await outsider.evaluate(()=>!!window.BuzzyViewer.state),false,'without the viewer link the screen gets no game state');
+  await outsider.context().close();
+  report.checks.push('The viewer is refused host and player commands and the host data; a screen without the viewer link gets nothing');
 
   // Prepared timed question with a visible timer.
   await host.locator('[data-nav="questions"]').click();await host.locator('[data-action="new-question"]').click();await host.locator('#qtitle').fill('Capital');await host.locator('#qtext').fill('What is the capital of Sweden?');
@@ -102,7 +105,7 @@ await test('Viewer screen shows the host-selected question state without becomin
   // Host choices hide and show each part.
   await idle(host);await host.locator('#room-viewer').click();await host.locator('.studio-modal .viewer-settings').waitFor();
   await host.locator('.studio-modal .viewer-settings-count',{hasText:'Viewer screen connected'}).waitFor();await host.waitForTimeout(400);await host.locator('.studio-modal').screenshot({path:'reports/host-viewer-settings-390.png'});
-  assert.equal(await host.locator('.studio-modal .viewer-settings-actions a').getAttribute('href'),`http://127.0.0.1:5173/viewer?room=${code}`);
+  assert.equal(await host.locator('.studio-modal .viewer-settings-actions a').getAttribute('href'),viewerLink.href);
   await hostToggle(host,'viewerBuzzOrder',false);await viewer.waitForFunction(()=>!document.querySelector('#buzzlist .row')&&!document.getElementById('main').classList.contains('res'));
   await hostToggle(host,'viewerQuestion',false);await viewer.waitForFunction(()=>document.getElementById('qtext').hidden);
   await hostToggle(host,'viewerQuestionNumber',false);await viewer.waitForFunction(()=>document.getElementById('qnum').hidden);
@@ -168,16 +171,11 @@ await test('Viewer screen shows the host-selected question state without becomin
   await viewer.waitForFunction(()=>!document.querySelector('#notes .jn'),null,{timeout:8000});
   report.checks.push('A new player shows as a short "joined" notice at the top left and disappears by itself');
 
-  // Seat limit, release on disconnect and re-registration after reconnect.
-  const extra=[];for(let i=0;i<3;i++){const p=await page({width:1024,height:768,mobile:false,path:`/viewer?room=${code}`});await viewerReady(p);extra.push(p);}
-  await host.waitForFunction(()=>window.BuzzyView.state.viewerCount===4);
-  const fifth=await page({width:1024,height:768,mobile:false,path:`/viewer?room=${code}`});await fifth.locator('#viewer-status',{hasText:'All four viewer screens'}).waitFor();
-  await extra[0].context().close();await host.waitForFunction(()=>window.BuzzyView.state.viewerCount===3);
-  await viewer.evaluate(async()=>{const c=await import('/src/client.js').then(m=>m.getClient());c.setOnline(false);});
-  await host.waitForFunction(()=>window.BuzzyView.state.viewerCount===2);
-  await viewer.evaluate(async()=>{const c=await import('/src/client.js').then(m=>m.getClient());c.setOnline(true);});
-  await host.waitForFunction(()=>window.BuzzyView.state.viewerCount===3);await viewerReady(viewer);await viewer.locator('#qtext').waitFor();
-  report.checks.push('At most four viewer screens; a fifth gets a clear message; closing or losing a connection frees the seat and the viewer registers again after reconnecting');
+  // #408: one viewer seat. Another browser with the same link is told the screen is in use; leaving frees the seat.
+  const other=await page({width:1024,height:768,mobile:false,path:viewerPath});
+  await other.locator('#viewer-status',{hasText:'Another viewer screen is already showing this room'}).waitFor();
+  await host.waitForFunction(()=>window.BuzzyView.state.viewerCount===1);await other.context().close();
+  report.checks.push('One viewer screen; a second browser is told the screen is in use');
 
   await host.locator('#leave-room').click();await host.locator('[data-action="network-confirm-exit"]').click();await host.locator('#host-entry').waitFor();
   await viewer.locator('#viewer-status',{hasText:'This game has ended'}).waitFor();

@@ -97,7 +97,7 @@ await test('AI questions: key in this browser only, two-step check, review, queu
   await host.locator('.host-answer b',{hasText:'Danube'}).waitFor();
   await player.locator('.ph-question-inner',{hasText:'Vienna'}).waitFor();
   assert.equal((await player.content()).includes('Danube'),false,'The answer never reaches players');
-  assert.equal(await player.evaluate(async code=>{const c=await import('/src/client.js').then(m=>m.getClient());try{await c.read(`rooms/${code}/private`);return 'readable';}catch(e){return 'denied';}},code),'denied');
+  assert.equal(await player.evaluate(async code=>{const c=await import('/src/nk-client.js').then(m=>m.getNkClient());try{await c.room(code).hostState();return 'readable';}catch(e){return 'denied';}},code),'denied');
   await pc.close();await c.close();
  }finally{await h.close();}
 });

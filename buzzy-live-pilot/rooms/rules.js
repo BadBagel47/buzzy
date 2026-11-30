@@ -154,8 +154,8 @@ async function publish(room, g, x) {
   if (x.presentation !== undefined) g.presentation = x.presentation;
   if (x.settings !== undefined) g.settings = x.settings;
   if (patch.presentation) g.presentation = {...(g.presentation || {}), ...patch.presentation};
-  // #431: question images only from https addresses.
-  if (g.presentation?.image && !/^https:\/\/[^\s]+$/i.test(String(g.presentation.image))) g.presentation = {...g.presentation, image: ''};
+  // #431: question images only from https addresses (plain http only from this machine, for local tests).
+  if (g.presentation?.image && !/^(https:\/\/\S+|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/\S*)$/i.test(String(g.presentation.image))) g.presentation = {...g.presentation, image: ''};
   if (patch.settings) g.settings = {...g.settings, ...patch.settings};
   if (x.privateUi !== undefined || patch.ui) {
     const ui = x.privateUi !== undefined ? x.privateUi : {...(await storedObject(room, 'ui')), ...patch.ui};
@@ -250,6 +250,15 @@ function wasted(room, who) {
   if (flood.size > 500) for (const [k, v] of flood) if (v.until < now && now - v.start > FLOOD_WINDOW_MS) flood.delete(k);
 }
 
+/** #456: move a player's place, score and history in this room to a new participant id. */
+function takeOver(g, from, to) {
+  const move = (o) => { if (o && from in o) { o[to] = o[from]; delete o[from]; } };
+  for (const part of [g.members, g.scores, g.moderation, g.adjustments, g.excluded.ids, g.loads.map, g.attempt.hits, g.attempt.judgments]) move(part);
+  if (g.attempt.first?.uid === from) g.attempt.first = {...g.attempt.first, uid: to};
+  if (g.control.resultUid === from) g.control = {...g.control, resultUid: to};
+  if (g.moderation[to] === 'kicked') g.moderation[to] = 'active';
+}
+
 // #454: at most this many players are remembered in a room; someone who left without points or buzzes is forgotten.
 export const MAX_MEMBERS = 60;
 function forget(room, g, id) {
@@ -270,8 +279,17 @@ export const buzzyRules = {
       if (!g.members[who.id]) {
         // #449: a name already used in this room is refused; the player adds a number or picks another name.
         const name = cleanName(who.name);
-        const taken = !name || Object.values(g.members).some((m) => sameName(m.name, name));
-        if (taken) { room.send([who.id], {t: 'name-taken'}); return; }
+        const twin = Object.entries(g.members).find(([, m]) => sameName(m.name, name));
+        // #456: someone coming back under their own name, as a new participant (another tab or device, or after a
+        // lifted ban), takes over the player who is no longer connected; a name in use by someone connected is refused.
+        const online = (id) => room.players.some((p) => p.id === id && p.status === 'online');
+        if (twin && !online(twin[0]) && g.moderation[twin[0]] !== 'banned') {
+          takeOver(g, twin[0], who.id);
+          room.save();
+          broadcast(room);
+          return;
+        }
+        if (!name || twin) { room.send([who.id], {t: 'name-taken'}); return; }
         if (Object.keys(g.members).length >= MAX_MEMBERS) { room.send([who.id], {t: 'room-full'}); return; }
         const c = g.control;
         // Someone who joins while a question is shown or open plays from the next one (the page shows them as waiting or queued).

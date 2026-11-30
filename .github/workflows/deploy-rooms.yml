@@ -26,7 +26,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: buzzy-live-pilot
@@ -62,6 +62,18 @@ jobs:
         run: |
           npm run test:config
           npm run build:worker
+      # #408 G3: the whole browser suite runs before publishing, as the Firebase publication did.
+      - name: Install test browser
+        if: steps.token.outputs.skip != 'true'
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-inter
+          node --input-type=module -e 'import {chromium} from "playwright"; import {appendFileSync} from "node:fs"; appendFileSync(process.env.GITHUB_ENV, "CHROMIUM_PATH=" + chromium.executablePath() + "\n")'
+      - name: Full test suite with a local room server
+        if: steps.token.outputs.skip != 'true'
+        run: |
+          npm test
+          npm run test:production
       - name: Deploy and check
         if: steps.token.outputs.skip != 'true'
         env:

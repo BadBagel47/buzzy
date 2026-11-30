@@ -20,7 +20,7 @@ export function getNkClient(){return instance??=Promise.resolve(makeClient());}
 
 function friendly(error){
  if(!(error instanceof RoomError))return error;
- const text=error.code===4004?'Room not found.':CLOSED_TEXT[error.code]||error.message||'We couldn’t reach the room server.';
+ const text=error.code===4004?'Room not found.':error.code===4000?'This room is no longer available.':CLOSED_TEXT[error.code]||error.message||'We couldn’t reach the room server.';
  return Object.assign(new Error(text),{code:error.code===0?'network/timeout':`nk/${error.code}`});
 }
 function session(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY))||{};}catch{return {};}}
@@ -28,7 +28,7 @@ function session(){try{return JSON.parse(sessionStorage.getItem(SESSION_KEY))||{
 function makeClient(){
  const server=roomsServer();
  let room=null,roomCode='',joining=null,view=null,closed=null,rid=0,joinWaiting=false;
- const views=new Set(),connections=new Set(),errors=new Set(),requests=new Map(),viewWaiters=[];
+ const views=new Set(),connections=new Set(),errors=new Set(),requests=new Map(),viewWaiters=[],created=new Map();
  const online=()=>!room||room.status==='online';
  const notifyConnection=()=>{for(const fn of connections)fn(online());};
  function attach(r){
@@ -69,7 +69,8 @@ function makeClient(){
   const saved=session();
   if(/\/viewer(\.html)?$/.test(location.pathname))// The room has one viewer seat: the same browser takes its own seat back, also from a new tab (identity per device).
   return enter(code,{role:'viewer',key:localStorage.getItem(VIEWER_KEY+code)||undefined,slot:'screen',identity:'device',name:'Viewer'});
-  if(saved.role==='host')return enter(code,{name:'Host'});
+  // The host joins only as the host (with this browser's owner key); a page without the key is refused instead of becoming a player (#458).
+  if(saved.role==='host')return enter(code,{name:'Host',role:'host'});
   // #456: a player is the same participant in every tab of this browser, so closing the tab does not lose the score.
   return enter(code,{name:saved.name||'Player',identity:'device'});
  }
@@ -84,10 +85,12 @@ function makeClient(){
  async function command(input){
   const x={commandId:crypto.randomUUID(),...input};
   if(x.action==='create'){
+   // A repeated create (its answer was lost) gives the same room, as on Firebase.
+   if(input.commandId&&created.has(input.commandId))return {code:created.get(input.commandId)};
    try{
     const r=await NetworkRoom.create(server,{name:'Host'});
     // The host page claims the owner's seat with the owner key this browser keeps.
-    r.disconnect();return {code:r.code};
+    r.disconnect();if(input.commandId)created.set(input.commandId,r.code);return {code:r.code};
    }catch(error){throw friendly(error);}
   }
   const code=String(x.code||'').toUpperCase();
@@ -109,7 +112,12 @@ function makeClient(){
   }
   if(x.action==='view'){await currentView(code);return {code,slot:'0'};}
   await ensure(code);
-  if(x.action==='delete'){room.close();return {code};}
+  if(x.action==='delete'){
+   // The page leaves right after this: wait until the room confirms that it closed, so the end reaches everyone.
+   const r=room;
+   await deadline(new Promise(resolve=>{if(closed){resolve();return;}const offOk=r.on('ok',({command})=>{if(command==='close'){offOk();offClosed();resolve();}});const offClosed=r.on('closed',()=>{offOk();offClosed();resolve();});r.close();}),8000,'Ending the game is taking too long. Check your connection and try again.');
+   return {code};
+  }
   if(x.action==='moderate'){
    const before=view?.moderation?.[x.playerId];
    await request('moderate',x);
@@ -158,6 +166,8 @@ function makeClient(){
   reconnect:()=>{if(closed?.code===0){room=null;closed=null;view=null;}},
   waitForConnection:()=>online()?Promise.resolve():new Promise(resolve=>{const stop=watchConnection(v=>{if(v){stop?.();resolve();}});}),
   viewerKey:()=>room?.inviteKeys?.viewer?.k||'',
+  /** The room's latest state as the rules sent it (tests read it). */
+  view:async code=>currentView(code),
  };
 }
 

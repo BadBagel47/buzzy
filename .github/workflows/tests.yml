@@ -33,11 +33,11 @@ jobs:
       - name: Install locked dependencies
         working-directory: buzzy-live-pilot
         run: npm ci --no-audit --no-fund
-      - name: Configuration, generated rules and page build
+      - name: Rules, network-kit copy and page build
         working-directory: buzzy-live-pilot
         run: |
           npm run test:config
-          npm run build:pilot
+          npm run build:worker
       - name: Install test browser
         working-directory: buzzy-live-pilot
         run: |
@@ -45,19 +45,9 @@ jobs:
           # Layout tests measure text; use the page font (Inter) as on the local test machine.
           sudo apt-get install -y --no-install-recommends fonts-inter
           node --input-type=module -e 'import {chromium} from "playwright"; import {appendFileSync} from "node:fs"; appendFileSync(process.env.GITHUB_ENV, "CHROMIUM_PATH=" + chromium.executablePath() + "\n")'
-      - name: Built pilot with all cloud requests intercepted
+      - name: Full test suite with a local room server
         working-directory: buzzy-live-pilot
-        run: npm run test:pilot
-      - name: Full test suite with local emulators
+        run: npm test
+      - name: Built pages and rooms from one local Worker
         working-directory: buzzy-live-pilot
-        run: |
-          export JAVA_HOME="${JAVA_HOME_21_X64:?JDK 21 must be present on the runner}"
-          export PATH="$JAVA_HOME/bin:$PATH"
-          npm test
-      - name: Production build against local emulators
-        working-directory: buzzy-live-pilot
-        run: |
-          export JAVA_HOME="${JAVA_HOME_21_X64:?JDK 21 must be present on the runner}"
-          export PATH="$JAVA_HOME/bin:$PATH"
-          npm run build
-          npm run test:production
+        run: npm run test:production

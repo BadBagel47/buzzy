@@ -1,5 +1,7 @@
 # Buzzy: spelregler som specifikation
 
+> **2026-11-30 (#408 G3):** Firebase är borttaget. Reglerna upprätthålls nu i rummet, `buzzy-live-pilot/rooms/rules.js`, med prov i `tests/rooms-rules.test.mjs`. Kolumnen *I dag* nedan beskriver Firebase-tiden (K = den borttagna `client.js`, R = de borttagna databasreglerna) och är historik.
+
 Skriven 2026-11-21 (#442) som underlag för flytten till network-kit (#408), där reglerna ska ligga i rummet (`rules` i ett server-run-rum). Listan beskriver hur Buzzy fungerar i dag och var varje regel upprätthålls. Kolumnen *I dag* använder:
 
 - **K**: `buzzy-live-pilot/src/client.js` (kommandon som körs i webbläsaren)

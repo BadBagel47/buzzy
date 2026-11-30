@@ -1,0 +1,10 @@
+// Local test of the deployed setup (tests/production.integration.mjs): the built pages (npm run build:worker) and the
+// rooms from one Worker, as on buzzy.trythis.one, without the admin page or a jurisdiction.
+{
+  "name": "buzzy-pages-local",
+  "main": "worker/local.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist-worker", "html_handling": "auto-trailing-slash", "not_found_handling": "none" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

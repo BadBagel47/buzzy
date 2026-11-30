@@ -1,3 +1,5 @@
+> **Historik (2026-11-30):** beskriver Firebase-versionen (#287). Sedan #408 G3 körs Buzzy på Cloudflare med network-kit; se `README.md` och `docs/GAME_RULES.md`.
+
 # #287 — gränssnitt, transport och auktoritet
 
 V7.52 behåller prototypens befintliga komponenter och rörelser. Den fristående filen har explicit `codeSource:demo`; de genererade nätverkssidorna nollställer demoidentiteter/frågor före rendering och väntar på verifierad Auth/rumstillhörighet. Bara servergodkänt skapande/anslutning ger ett rum. Rollen i fliklagringen väljer sida, inte behörighet; värdroller verifieras med ägarskap och spelare med UID-medlemskap. Ingen B7K4-fallback.

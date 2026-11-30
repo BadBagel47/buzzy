@@ -12,7 +12,9 @@ await test('Hidden-on-viewer question shows to players but not on the viewer',as
   const host=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await host.locator('#host-entry').click();await ready(host);
   const code=await host.evaluate(()=>window.BuzzyView.state.code);
   const player=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await player.locator('#room-code').fill(code);await player.locator('#player-name').fill('Ada');await player.locator('.join-button').click();await ready(player);
-  const viewer=await open({viewport:{width:1280,height:720}},`/viewer?room=${code}`);await viewerReady(viewer);
+  // The viewer screen joins with its own link (#408: the code alone is not enough).
+  const link=new URL(await host.evaluate(()=>window.BuzzyNetwork.viewerUrl()));
+  const viewer=await open({viewport:{width:1280,height:720}},link.pathname+link.search+link.hash);await viewerReady(viewer);
   await host.locator('#room-viewer').click();await host.locator('.studio-modal [data-action="viewer-view:game"]').click();await idle(host);await host.locator('.studio-modal .studio-close').click();
   for(const [title,text,hide] of [['Hidden','Secret capital question',true],['Shown','Open capital question',false]]){
    await host.locator('[data-nav="questions"]').click();await host.locator('[data-action="new-question"]').click();await host.locator('#qtitle').fill(title);await host.locator('#qtext').fill(text);

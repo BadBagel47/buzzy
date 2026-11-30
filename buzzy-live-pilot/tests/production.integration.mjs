@@ -1,15 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preview} from 'vite';
+import {spawn} from 'node:child_process';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import {chromium} from 'playwright';
 import {writeFileSync} from 'node:fs';
 const report={status:'running',checks:[],viewports:[],pageErrors:[],buildServed:true};
 await test('Built multi-page app: native game and responsive layout',async t=>{
- const server=await preview({root:process.cwd(),preview:{host:'127.0.0.1',port:5173,strictPort:true},logLevel:'error'});
+ // #408 G3: the built pages and the rooms from one local Worker, as deployed (dist-worker, _headers included).
+ const server=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','dev','--config','wrangler.pages-local.jsonc','--port','8788','--ip','127.0.0.1','--persist-to',mkdtempSync(path.join(tmpdir(),'buzzy-pages-'))],{stdio:'ignore'});
+ for(let i=0;i<240;i++){try{if((await fetch('http://127.0.0.1:8788/rooms')).ok)break;}catch{}await new Promise(r=>setTimeout(r,500));}
+ const csp=(await fetch('http://127.0.0.1:8788/host')).headers.get('content-security-policy')||'';
+ assert.match(csp,/connect-src 'self'/);assert.doesNotMatch(csp,/firebase/i);report.checks.push('Pages carry the security headers; nothing from Firebase is allowed');
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
-  const page=async()=>{const context=await browser.newContext({viewport:{width:390,height:844}});await context.addInitScript(()=>{if(!localStorage.getItem('buzzy-test-firebase-rooms'))localStorage.setItem('buzzy-test-firebase-rooms','1');});const p=await context.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>report.pageErrors.push(e.message));await p.goto('http://127.0.0.1:5173');return p;};
+  const page=async()=>{const context=await browser.newContext({viewport:{width:390,height:844}});const p=await context.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>report.pageErrors.push(e.message));await p.goto('http://127.0.0.1:8788');return p;};
   const ready=p=>p.waitForFunction(()=>window.BuzzyView?.state.networkReady),idle=p=>p.waitForFunction(()=>!document.documentElement.hasAttribute('data-network-busy'));
   const host=await page();const join=host.locator('.join-button'),box=await join.boundingBox(),fill=await join.evaluate(e=>getComputedStyle(e).backgroundImage),layoutTop=await join.evaluate(e=>e.offsetTop);await host.mouse.move(box.x+box.width/2,box.y+box.height/2);await host.mouse.down();assert.equal(await join.evaluate(e=>getComputedStyle(e).backgroundImage),fill,'Join press keeps green fill');assert.equal(await join.evaluate(e=>e.offsetTop),layoutTop,'Press keeps layout position');assert.equal(await join.evaluate(e=>getComputedStyle(e).webkitTapHighlightColor),'rgba(0, 0, 0, 0)');await host.mouse.up();await host.keyboard.press('Tab');await host.keyboard.press('Tab');assert.equal(await join.evaluate(e=>getComputedStyle(e).outlineStyle),'solid');report.checks.push('Landing join press keeps its green fill and layout position, tap highlight transparent and keyboard focus remains visible');await host.locator('#host-entry').click();await ready(host);const code=await host.evaluate(()=>window.BuzzyView.state.code);
   const player=await page();await player.locator('#room-code').fill(code);await player.locator('#player-name').fill('Production player');await player.locator('.join-button').click();await ready(player);
@@ -35,5 +42,5 @@ await test('Built multi-page app: native game and responsive layout',async t=>{
   await player.reload();await ready(player);assert.equal(await player.evaluate(()=>window.BuzzyView.state.players[0].score),2);assert.equal(await player.locator('#confetti > i').count(),0,'Reload must not replay celebration');
   report.checks.push('Production reload retains score and does not replay historical celebration');
   assert.deepEqual(report.pageErrors,[]);report.status='passed';
- }catch(e){report.status='failed';report.error=e.stack;throw e;}finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));writeFileSync('reports/production-integration.json',JSON.stringify(report,null,2)+'\n');}
+ }catch(e){report.status='failed';report.error=e.stack;throw e;}finally{await browser?.close();server.kill('SIGTERM');writeFileSync('reports/production-integration.json',JSON.stringify(report,null,2)+'\n');}
 });

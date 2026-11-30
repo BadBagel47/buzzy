@@ -1,4 +1,4 @@
-import {isRoomCode,isNetworkKitCode} from './room-code.js';
+import {isRoomCode} from './room-code.js';
 // #347/#352/#354: read-only viewer screen for a TV or projector.
 // It shows only question-related state chosen by the host and never writes game state;
 // its only write is its own registration in one of four viewer seats.
@@ -63,7 +63,7 @@ function eligiblePlayers(value){
 function timerState(value){
  const c=value.control,round=value.round;
  if(!enabled('viewerTimer')||c.timer===false||c.phase!=='open'||round.phase==='locked'||!c.startedAt)return null;
- const end=c.startedAt+c.ms,left=end-client.serverNow();if(left<=0)return null;
+ const end=c.startedAt+c.ms,left=Math.min(c.ms,end-client.serverNow());if(left<=0)return null;// The clock estimate can be a little behind the room's: never show more than the full time.
  if(c.mode==='timed'){const eligible=eligiblePlayers(value);if(eligible.length&&eligible.every(p=>round.buzzes.some(b=>b.playerId===p.id)))return null;}
  return {key:`${c.r}_${c.a}_${c.startedAt}`,left,ms:c.ms};
 }
@@ -267,7 +267,7 @@ async function start(){
  if(!isRoomCode(code)){setStatus('Open the viewer link from the host’s Settings to show this room.',{error:true});return;}
  document.title=`Buzzy · Viewer · ${code}`;
  setStatus('Connecting to the room…');
- try{if(isNetworkKitCode(code))takeViewerKey(code);client=await clientFor(code);}catch(error){fail(error);setTimeout(start,4000);return;}
+ try{takeViewerKey(code);client=await clientFor(code);}catch(error){fail(error);setTimeout(start,4000);return;}
  client.watchConnection(value=>{
   connected=value;if(ended)return;
   if(!value){if(latest)setStatus('Connection lost — reconnecting…',{error:true});return;}

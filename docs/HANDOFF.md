@@ -7,9 +7,9 @@ Uppdaterad 2026-11-29. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 - Agentregler: v1.6 (2026-11-13), https://raw.githubusercontent.com/BadBagel47/agent-rules/main/AGENTS.md . Anpassat till v1.5 och v1.6 2026-11-13; repot följde inte agentreglerna dessförinnan.
 - Inventory: 2026-11-13
 - Projektspråk: engelska i produkttexten (host, spelare, viewer). Dokument på svenska, kod och commits på engelska.
-- Publiceringsmetod: Firebase Hosting via push till `release` (se Publicering och åtkomst). Push till `main` publicerar inte.
-- Grenar: `main`, `release` (spegel av `main` för publicering) och `restore/fore-cloudflare` (återställningspunkt före #408), alla avsiktligt kvar. Tagg `fore-viewer` är återställningspunkt. Inga öppna PR:er eller Issues.
-- Känslig information (kontrollerat 2026-11-13, alla grenar och hela historiken): Firebase-webbnyckeln finns i koden och historiken och är offentlig av design; databasreglerna skyddar datan. `sk-ant-api03-localtestkey…` i proven är en påhittad testnyckel. Hostens frågor och svar lagras i databasen under `private`, som bara hosten kan läsa. Demofrågornas svar (#388) finns i källkoden, men de är bara exempel. `.gitignore` täcker `.env`.
+- Publiceringsmetod: Cloudflare-Workern `buzzy-rooms` via push till `release` (se Publicering och åtkomst; Firebase Hosting fram till 2026-11-28). Push till `main` publicerar inte.
+- Grenar: `main`, `release` (spegel av `main` för publicering) och `restore/fore-cloudflare` (återställningspunkt före #408), alla avsiktligt kvar. Taggarna `fore-viewer` och `fore-g3` (före Firebase togs bort) är återställningspunkter. Inga öppna PR:er eller Issues.
+- Känslig information (kontrollerat 2026-11-13, alla grenar och hela historiken): Firebase-webbnyckeln finns i historiken (koden togs bort 2026-11-30) och är offentlig av design. `sk-ant-api03-localtestkey…` i proven är en påhittad testnyckel. Hostens frågor och svar lagras i rummet (`room.store`) och i hostens webbläsare och skickas aldrig till spelare eller viewer. Demofrågornas svar (#388) finns i källkoden, men de är bara exempel. `.gitignore` täcker `.env`.
 - Verktygsläge 2026-11-18, Claude-molnsession: push till `main`, `release` och andra grenar fungerar, `gh` läser via REST (GraphQL och skrivning via API är spärrat), taggar kan inte pushas direkt; de skapas via arbetsflödet `create-tags.yml`.
 - Verktygsläge 2026-11-21: agenten kan inte läsa privata utkast till säkerhetsrapporter i repot (listan returneras tom). Säkerhetsgenomgången från #415 ligger där; användaren klistrar in den vid behov.
 - Engångsåtgärder: klara: publicering via `release` (#385), `.claude/settings.json` (lagt in av användaren) och taggar via arbetsflöde (2026-11-18, se Återställningspunkt). Möjlig framtida: databas- och Auth-behörighet för tjänstekontot, för gallring (#332, alternativ A).
@@ -56,7 +56,7 @@ Uppdaterat 2026-11-21. Fullständig status per ID finns i [BACKLOG.md](BACKLOG.m
 
 ## Kod och kontroller
 
-- App: `buzzy-live-pilot/src/`. `client.js` hanterar Firebase; `bridge.js` kopplar spelgränssnittet till tillståndet; `connection.js` hanterar anslutningsåterhämtning.
+- App: `buzzy-live-pilot/src/`. `nk-client.js` är klienten mot rumsservern (network-kit); `bridge.js` kopplar spelgränssnittet till rummets tillstånd; `connection.js` har tidsgränsen för väntan (`deadline`). Firebase-klienten togs bort 2026-11-30 (#408 G3).
 - Sidor (#441, 2026-11-21): källan ligger i `buzzy-live-pilot/app/` (`page.js`, `page.css`, `page-network.css`, mallarna `host.template.html` och `player.template.html`, `player-page-patches.mjs` för spelarens buzzerutrymme, `index.html`, `viewer.html`). `scripts/build-pages.mjs` (`npm run pages`) bygger `host.html`, `player.html`, `index.html` och `viewer.html` och stoppar om en include-markering eller spelarersättning inte träffar exakt en gång. Ändra sidorna i `app/`, inte i de byggda filerna. Den gamla generatorn med ersättningskedjan på den frysta prototypen ligger kvar som historik i `buzzy-live-pilot/legacy-generator/` och används inte.
 - Spelregler och klientgränssnitt (#442): [GAME_RULES.md](GAME_RULES.md) listar reglerna och var de upprätthålls. `src/room-code.js` har rumskodens format och sessionsnyckeln på ett ställe. `client.room(code)` ger namngivna läsningar (`control`, `meta`, `archive`, `hostState` m.fl.) i stället för Firebase-sökvägar i `bridge.js`. `bridge.js` kontrollerar vid start att `window.BuzzyView` har alla medlemmar den använder.
 - Frågebibliotek (#444): `src/question-library.js` sparar hostens frågor i webbläsaren (`localStorage`, nyckeln `buzzy-question-library`), kopierar in dem i varje nytt rum (som ospelade) och har export/import till JSON-fil.
@@ -65,26 +65,19 @@ Uppdaterat 2026-11-21. Fullständig status per ID finns i [BACKLOG.md](BACKLOG.m
 - AI-frågor (#387): `src/ai-questions.js` (flöde, nyckel i webbläsaren, låtsad klient via `window.__buzzyAiMock` bara på 127.0.0.1/localhost), sidkoden ingår i `app/page.js` (tidigare `ai-host-page.js`, nu i `legacy-generator/`). Modell `claude-opus-5-5`, webbsökning `web_search_20260209`, strikta submit-verktyg, `fallbacks: "default"`.
 - Hostens tema (#378): `src/host-theme.js` skapar det mörka temat vid körning ur sidans stilar under `:root[data-host-theme=dark]`. Nya ljusa färger i host-CSS får automatiskt en mörk motsvarighet; justeringar för mörkt läge görs i modulens `extras`. Play-radens ikonläge (#379) sköts i `src/host-layout.js`. Viewern är fristående: `src/viewer.js`, `src/viewer.css` och genererad `viewer.html`. Ändra aktiva transformations-/CSS-/JS-filer, inte frysta HTML-referenser i repots `buzzy-output/`.
 - Layout/effekter: `src/room-ui.css`, `host-layout.js`, `host-markup.js`, `celebration.js`. Konfetti: 432 bitar, startfördröjning 0–360 ms. Uppflygning och dalning är separata tider.
-- Prov (#429): `npm test` bygger sidorna och kör hela integrationssviten mot lokala emulatorer; `npm run test:config` kör snabbproven, bland dem att de genererade reglerna stämmer med `database.rules.json` och att sidbygget fungerar. Publiceringen (`firebase-pilot.yml`) kör hela sviten, och `tests.yml` kör alla prov (även mot det byggda spelet) vid push till main som rör `buzzy-live-pilot/`.
-- Lokala kontroller från `buzzy-live-pilot` (layoutproven förutsätter typsnittet Inter, som finns här och installeras i CI): `npm run test:config`, `npm run test:pilot-ui`, `npm run test:viewer`, `npm run build:pilot`, `npm run test:pilot`. Skapa `reports/` om mappen saknas. Webbläsarprov använder `CHROMIUM_PATH`, i molnsessionen `/opt/pw-browsers/chromium`. Enbart återanslutning kan köras med `node scripts/generate-ui.mjs` följt av `node scripts/emulators.mjs reconnect`.
-- `test:production` testar vanliga `dist/`; kör `npm run build` först. `build:pilot` skapar `dist-pilot/` och uppdaterar inte `dist/`.
-- Emulator-/UI-prov delar lokala portar och genererade filer: kör inte flera sådana sviter eller ett pilotbygge samtidigt med ett pågående emulator-UI-prov.
+- Prov (från #408 G3, 2026-11-30): `npm test` bygger sidorna, startar en lokal rumsserver (`scripts/rooms-test.mjs` med `wrangler dev` och `wrangler.local.jsonc`, utan gräns för nya rum per besökare) och kör hela webbläsarsviten. `npm run test:config` kör snabbproven (reglerna i Node, sidbygget, frågebanken, network-kits röktest). `npm run test:production` bygger `dist-worker/` och provar sidor och rum från en lokal Worker (`wrangler.pages-local.jsonc`), med säkerhetsrubrikerna. `npm run rooms` startar bara den lokala rumsservern. Prov som läser rummets tillstånd använder `read()` i `tests/browser-support.mjs` (gamla Firebase-sökvägar översätts till rummets tillstånd).
+- Layoutproven förutsätter typsnittet Inter (finns här och installeras i CI). Webbläsarproven delar portarna 5173 och 8787: kör inte två sviter samtidigt.
 
 ## Publicering och åtkomst
 
-- Projekt `buzzy-197dc`, RTDB `https://buzzy-197dc-default-rtdb.europe-west1.firebasedatabase.app`, Spark. Preview använder riktig Auth och databas; molnspel använder riktig kvot.
-- Hosting-publicering (#385): agenten pushar aktuell `main` till `release` (`git push origin main:release`); [release-publish.yml](https://github.com/BadBagel47/buzzy/actions/workflows/release-publish.yml) kontrollerar `release` = `main` och oförändrade regler (`ops/release-check.mjs`) och startar [firebase-pilot.yml](https://github.com/BadBagel47/buzzy/actions/workflows/firebase-pilot.yml) på `main` med live, `rules_source=console` och den bekräftade hashen. Google-åtkomsten är oförändrad (bara manuellt flöde på main). Om miljön `firebase-pilot` kräver granskare väntar körningen på användarens godkännande. Regeländringar: manuellt i konsolen, se [WEBBSETUP.md](WEBBSETUP.md).
-- Granskad kanonisk regelhash, kontrollera mot evidensen före återanvändning:
+Uppdaterat 2026-11-30 (#408 G3: Firebase är borttaget ur koden).
 
-```text
-fa60079ffded9b680cae9e8dec70ef117e6186bdf21bf4c5ef7b3835714b38f2
-```
-
-Den här hashen gäller reglerna med Standby (#370), bekräftade 2026-11-11. Därförinnan `3017d3c2…` (#355/#356) och `6fbb6b7f…` (#347/#352), publicerade i konsolen 2026-11-10. De tidigare reglerna hade hashen `148f20561cfda93c8177442caa1fd07b0b06ff5fb67f79c2b448f1b23fb7ad9a` och finns i taggen `fore-viewer`.
-
-- Ingen databasregel-/billing-/domänändring ingår automatiskt i Hosting-publiceringen. Regeln ovan är ingen ny verifiering av aktuellt molntillstånd.
-- Verktygsläge 2026-11-10, Claude-molnsession: git-push och `gh` CLI fungerar och kan läsa repot och workflowstatus. Actions-dispatch har tidigare saknat fungerande auth, så användaren gör vid behov Run workflow i webben. Andra agenter och miljöer kan ha andra möjligheter. Kontrollera vid start och uppdatera denna rad.
-- Publik status kan läsas från GitHubs workflow-/Actions-sida. Om workflowadressen ger 504 har `/BadBagel47/buzzy/actions` fungerat som reserv. Bekräfta både success och commit i run-sidan innan du rapporterar publicerat.
+- Buzzy körs på Cloudflare-Workern `buzzy-rooms` (network-kit 0.22.0): sidorna (`dist-worker/`, byggda med `npm run build:worker`) och rummen. Adresser: `buzzy.trythis.one` och `buzzy-rooms.trythis.one` (`routes` i `wrangler.jsonc`). Rummen ligger i EU (`ROOM_JURISDICTION`).
+- Publicering: agenten pushar aktuell `main` till `release` (`git push origin main:release`). [deploy-rooms.yml](https://github.com/BadBagel47/buzzy/actions/workflows/deploy-rooms.yml) kör hela provsviten och publicerar Workern. Kräver GitHub-hemligheten `CLOUDFLARE_API_TOKEN` (finns sedan 2026-11-21). Kontrollen efter publiceringen stoppas av landsspärren på trythis.one så länge `TRYTHIS_COUNTRY_BYPASS` saknas; agentens miljö blockeras också, så användaren kontrollerar sidan.
+- Adminsidan i network-kit: spelet heter `buzzy-rooms` (läggs till för hand tills network-kit F-159 finns).
+- Firebase-projektet `buzzy-197dc` finns kvar men används inte (G4: användaren stänger det efter ett prov). Firebase-koden och publiceringen finns i historiken före taggen `fore-g3`.
+- Verktygsläge 2026-11-30: git-push och `gh` fungerar; landsspärren och agentens nätverk hindrar agenten från att öppna trythis.one-adresserna.
+- Publik status kan läsas från GitHubs Actions-sida. Bekräfta både success och commit i körningen innan du rapporterar publicerat.
 
 ## Återställningspunkt
 
@@ -93,11 +86,12 @@ Den här hashen gäller reglerna med Standby (#370), bekräftade 2026-11-11. Dä
 - **Före flytten till Cloudflare (#408):** grenen `restore/fore-cloudflare` (skapad 2026-11-18) pekar på `ad7932d`. Appkoden där är identisk med den publicerade `05c5b83` ([run 44246876775](https://github.com/BadBagel47/buzzy/actions/runs/44246876775)); efterföljande commits rör bara dokumentation. Databasreglerna är oförändrade (hash `fa60079f…`, kopia i `ops/rules-evidence/`). Grenen är avsiktligt kvar och ändras inte. Taggen `fore-cloudflare` (release "Före flytten till Cloudflare", skapad av användaren 2026-11-18) pekar på samma commit; kontrollerat av agenten.
 
 - **Före viewer (#347):** taggen `fore-viewer` på GitHub (skapad av användaren 2026-11-10) pekar på `9916e8f`. Appkoden där är identisk med den publicerade `c8267afe59a812ffa2ec1c7a08fb054591f92217` ([run42687931351](https://github.com/BadBagel47/buzzy/actions/runs/42687931351)); efterföljande commits fram till taggen rör bara dokumentation. Molnsessionen kan inte pusha taggar, så nya taggar skapas av användaren via Releases.
+- **Före Firebase togs bort (#408 G3):** taggen `fore-g3` (2026-11-30) pekar på `d2bdb0a`: sidor och rum på Cloudflare, Firebase-koden och Firebase-flödena finns kvar.
 - **Backa:**
-  - kod med `git revert` eller genom att återställa till taggen `fore-viewer`
-  - Hosting via Firebase-konsolens rollback eller ny körning från taggen
-  - regler genom att klistra in den sparade regeltexten (`ops/rules-evidence/`) i konsolen
+  - kod med `git revert` eller genom att återställa till en tagg
+  - Workern med en ny publicering från en äldre commit (push till `release`), eller i Cloudflares översikt för Workern (tidigare versioner)
+  - Firebase (före G3): koden och regeltexten (`ops/rules-evidence/`) finns i historiken före `fore-g3`; buzzy.trythis.one pekar inte längre på Firebase
 
 ## Viktiga gränser
 
-Spelarvy och flera äldre förbättringar har fått positiv mobilåterkoppling, men markera inte varje specifikt prov som utfört utan underlag. Avsiktligt hostavslut stänger spelet för alla; nätavbrott/omladdning ska inte göra det. Nuvarande Firebase-identiteter är anonyma och lokal persistence används. Ingen analytics hittades vid kodgranskningen, men detta är inte en full granskning av faktisk lagring, leverantörsvillkor eller lagkrav. Automatisk gallring av övergivna rum är inte implementerad.
+Spelarvy och flera äldre förbättringar har fått positiv mobilåterkoppling, men markera inte varje specifikt prov som utfört utan underlag. Avsiktligt hostavslut stänger spelet för alla; nätavbrott/omladdning ska inte göra det. Identiteterna i network-kit är anonyma och lokal persistence används. Ingen analytics hittades vid kodgranskningen, men detta är inte en full granskning av faktisk lagring, leverantörsvillkor eller lagkrav. Automatisk gallring av övergivna rum är inte implementerad.

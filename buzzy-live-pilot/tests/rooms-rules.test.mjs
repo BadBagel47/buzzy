@@ -219,3 +219,22 @@ test('At most MAX_MEMBERS players are remembered (#454)', async () => {
   assert.equal(t.received(late).filter((m) => m.t === 'room-full').length, 1);
   assert.equal(g.members[late.id], undefined);
 });
+
+test('Coming back under your own name as a new participant keeps the score; a connected name is refused (#456)', async () => {
+  const {t, cmd, state, round} = await setup();
+  const ana = await t.join('Ana');
+  await cmd(t.owner, 'start', round({mode: 'timed', durationMs: 10000}));
+  await cmd(ana, 'buzz', round());
+  await cmd(t.owner, 'grade', round({playerId: ana.id, result: 'correct'}));
+  assert.equal(t.game.scores[ana.id], 1);
+  // While Ana is connected, her name is refused.
+  const copy = await t.join('ana', {pk: 'test-player-key-other-xxxxxxxx', sid: 'sx'});
+  assert.equal(t.received(copy).filter((m) => m.t === 'name-taken').length, 1);
+  // Ana's connection is gone; she comes back from another device under her name.
+  await t.drop(ana);
+  const back = await t.join('Ana', {pk: 'test-player-key-new-device-xxxx', sid: 'sy'});
+  assert.equal(t.game.scores[back.id], 1);
+  assert.equal(t.game.members[ana.id], undefined);
+  assert.equal(state(back).members[back.id].name, 'Ana');
+  assert.equal(t.game.attempt.judgments[back.id].kind, 'correct');
+});

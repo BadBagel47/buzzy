@@ -282,7 +282,7 @@ function maybeExpire(){
 }
 function exitTitle(modal){return modal==='network-ended'?'Game ended':isHost?'End game and leave?':'Leave room?';}
 function exitDialog(modal){
- if(modal==='network-ended')return '<p class="muted" style="margin:10px 0 18px">The host has ended this game. This room is now closed.</p><button type="button" class="btn primary full" data-action="network-return-start">Back to start</button>';
+ if(modal==='network-ended')return '<p class="muted" style="margin:10px 0 18px">The host has ended this game. This room is now closed.</p><button type="button" class="btn danger full" data-action="network-return-start">Back to start</button>';
  return `<p class="muted" style="margin:10px 0 18px">${isHost?'Leaving as host ends the game for everyone and deletes this room. Players will be told that the game has ended.':'You will leave this room and return to the start page. The game will continue for the other players.'}</p><p id="network-exit-status" class="muted sm" role="status" hidden></p><div class="grid2"><button type="button" class="btn" data-action="close-modal">Stay in room</button><button type="button" class="btn danger" data-action="network-confirm-exit">${isHost?'End game and leave':'Leave room'}</button></div>`;
 }
 function syncExitControls(){

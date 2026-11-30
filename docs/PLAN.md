@@ -11,13 +11,13 @@ Uppdaterad 2026-11-30. Aktuell uppgiftsstatus finns i [BACKLOG.md](BACKLOG.md); 
 
 ## Nuvarande fas
 
-Uppdaterat 2026-11-30. Live på https://buzzy.trythis.one, helt på Cloudflare: Workern `buzzy-rooms` (network-kit) levererar sidorna och rummen, publicerad via grenen `release`. Firebase är borttaget ur koden (#408 G3); Firebase-projektet stängs av användaren efter ett prov (G4). Senaste publicering finns i [HANDOFF.md](HANDOFF.md).
+Uppdaterat 2026-11-30. Live på https://buzzy.trythis.one, helt på Cloudflare: Workern `buzzy-rooms` (network-kit) levererar sidorna och rummen, publicerad via grenen `release`. Firebase är borttaget, både koden (#408 G3) och projektet (G4, 2026-11-30). Senaste publicering finns i [HANDOFF.md](HANDOFF.md).
 
 ## Närmast
 
 Uppdaterat 2026-11-21. Buzzy har inga spelare ännu; användaren provar själv.
 
-1. Flytten till network-kit (#408) är huvudspåret. network-kit används redan av Bricks, Critical och Vättigt (enligt användaren 2026-11-21). Förberedelsen (#441, #442, #429) och frågebanken utanför rummet (#444) är gjorda 2026-11-21. Flytten är gjord 2026-11-28–30 (G1–G3). Kvar: användarens prov (gärna med skriptade Playtest-prov, #450), att stänga Firebase-projektet (G4), och därefter #410 på network-kit.
+1. Flytten till network-kit (#408) är huvudspåret. network-kit används redan av Bricks, Critical och Vättigt (enligt användaren 2026-11-21). Förberedelsen (#441, #442, #429) och frågebanken utanför rummet (#444) är gjorda 2026-11-21. Flytten är gjord 2026-11-28–30 (G1–G3). Användaren har provat, och Firebase-projektet är borttaget (G4). Nästa: skriptade Playtest-prov (#450), #458 och därefter #410 på network-kit.
 2. Fynden från genomgången #415 som gällde Firebase är lösta genom flytten (Firebase är borttaget); kvar är de som gäller sidorna (#417, #418 m.fl.) och rumsserverns fynd från granskningen 2026-11-28 (#458, network-kit B-163).
 3. Nya frågetyper (#410) byggs på network-kit.
 4. Oberoende av flytten: tillgänglighet (#436–#440) och lägre AI-kostnad (#414).

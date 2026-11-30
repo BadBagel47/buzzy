@@ -2,6 +2,8 @@
 
 Underlag 2026-11-13. Bygger på läsning av koden (`src/`, `database.rules.json`) och den korta laggenomgången i #405. Detta är ingen juridisk bedömning. Inget är ändrat i appen. Besluten i slutet är användarens.
 
+> **2026-11-30 (#408 G3–G4):** Buzzy körs helt på Cloudflare (network-kit). Firebase-projektet `buzzy-197dc` är borttaget av användaren (Google raderar det helt efter 30 dagar). Avsnitten nedan beskriver Firebase-tiden. Nu gäller: ett rum innehåller smeknamn, en hash av varje deltagares slumpade identitetsnyckel, rummets inställningar och spelets tillstånd (`rooms/rules.js`); rummet raderas inom en timme efter att hosten avslutat spelet och annars 24 timmar efter att sista deltagaren lämnat (gallringen i avsnitt 3 sker alltså automatiskt). Cloudflare behandlar IP-adresser för att leverera anslutningen. Integritetstexten på startsidan är uppdaterad (G1, 2026-11-28).
+
 ## 1. Vad som lagras
 
 ### Firebase Realtime Database (`europe-west1`), per rum `rooms/<kod>`

@@ -91,7 +91,7 @@ jobs:
             done
             return 1
           }
-          # The addresses are in wrangler.jsonc ("routes"): buzzy.trythis.one and buzzy-rooms.trythis.one (#408 G2b).
+          # The addresses buzzy.trythis.one and buzzy-rooms.trythis.one are managed from trythis-infra (#467), not here.
           deploy
           url=https://buzzy.trythis.one
           edge=()

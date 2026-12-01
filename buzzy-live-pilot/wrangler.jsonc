@@ -7,11 +7,10 @@
   "compatibility_date": "2026-11-01",
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  // #408 G2b: both addresses are the Worker's own; Cloudflare makes their DNS records (none may exist beforehand).
-  "routes": [
-    { "pattern": "buzzy.trythis.one", "custom_domain": true },
-    { "pattern": "buzzy-rooms.trythis.one", "custom_domain": true }
-  ],
+  // #467: the addresses buzzy.trythis.one and buzzy-rooms.trythis.one are managed from the trythis-infra repo only
+  // (owner's decision 2026-11-30); a deploy without "routes" leaves them as they are. No workers.dev or preview address.
+  "workers_dev": false,
+  "preview_urls": false,
   "services": [{ "binding": "NETWORK_KIT_ADMIN", "service": "network-kit-admin", "entrypoint": "GameApi" }],
   "vars": { "ROOM_JURISDICTION": "eu" }
 }

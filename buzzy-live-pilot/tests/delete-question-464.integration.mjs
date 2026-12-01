@@ -17,7 +17,7 @@ await test('A prepared question can be deleted after a confirming second tap',as
   // A new question has no Delete button.
   await host.locator('[data-action="new-question"]').click();assert.equal(await host.locator('[data-action^="delete-question:"]').count(),0);await host.locator('.studio-modal [data-action="close-modal"]').first().click();
   // Edit the first: one tap arms, the second deletes.
-  await host.locator('.library-question-card [data-action="edit-question:0"]').click();const del=host.locator('[data-action="delete-question:0"]');
+  await host.locator('.library-question-card [data-action="edit-question:0"]:visible').first().click();const del=host.locator('[data-action="delete-question:0"]');
   assert.equal((await del.textContent()).trim(),'Delete question');await del.click();
   await host.waitForFunction(()=>document.querySelector('[data-action="delete-question:0"]')?.textContent.trim()==='Tap again to delete');
   assert.deepEqual(await own(host),['First','Second'],'nothing is deleted on the first tap');
@@ -26,7 +26,7 @@ await test('A prepared question can be deleted after a confirming second tap',as
   await host.waitForFunction(()=>JSON.parse(localStorage.getItem('buzzy-question-library')).questions.length===1);
   assert.deepEqual(await saved(host),['Second']);
   // Deleting the last question also empties the device's library.
-  await host.locator('.library-question-card [data-action="edit-question:0"]').click();await host.locator('[data-action="delete-question:0"]').click();await host.locator('[data-action="delete-question:0"]').click();await idle(host);
+  await host.locator('.library-question-card [data-action="edit-question:0"]:visible').first().click();await host.locator('[data-action="delete-question:0"]').click();await host.locator('[data-action="delete-question:0"]').click();await idle(host);
   assert.deepEqual(await own(host),[]);
   await host.waitForFunction(()=>JSON.parse(localStorage.getItem('buzzy-question-library')).questions.length===0);
   assert.deepEqual(h.pageErrors,[]);

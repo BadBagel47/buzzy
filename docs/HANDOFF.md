@@ -1,6 +1,6 @@
 # Buzzy — läs först vid fortsatt arbete
 
-Uppdaterad 2026-12-02. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
+Uppdaterad 2026-12-07. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
 
 ## Agentregler och inventering
 
@@ -49,6 +49,7 @@ Uppdaterat 2026-11-30. Fullständig status per ID finns i [BACKLOG.md](BACKLOG.m
 
 ## Nästa steg
 
+0. #468: kodskanningens larm är bedömda (inget verkligt fel i det som publiceras). Förslagen a–c väntar på användarens Kör; ägaren stänger larmet om Google-nyckeln (raderade Firebase-projektet) som återkallat.
 1. Användaren beslutar om #332 och #405 enligt avsnitt 5 i [PRIVACY_332.md](PRIVACY_332.md). Därefter registreras genomförandet (sida och gallring).
 2. Användarprov: touch-dragning (#400), mörkt tema i WebKit, iPad med Brave (#353), vibration (#290).
 3. Prov av #387 (AI-frågor) mot riktiga Claude när nyckeln finns.

@@ -1,6 +1,6 @@
 # Buzzy — läs först vid fortsatt arbete
 
-Uppdaterad 2026-12-09. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
+Uppdaterad 2026-12-13. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
 
 ## Agentregler och inventering
 
@@ -80,7 +80,8 @@ Uppdaterat 2026-11-30 (#408 G3: Firebase är borttaget ur koden).
 - Adminsidan i network-kit: spelet heter `buzzy-rooms` (läggs till för hand tills network-kit F-159 finns).
 - Firebase-projektet `buzzy-197dc` är borttaget av användaren 2026-11-30 (G4; Google raderar det helt efter 30 dagar), liksom GitHub-miljöerna `firebase-pilot` och `firebase-inventory`. Firebase-koden och publiceringen finns i historiken före taggen `fore-g3`.
 - Den gemensamma CLOUDFLARE_API_TOKEN bantades av ägaren 2026-11-30 (Workers Scripts Edit, Account Settings Read, Memberships Read, User Details Read, Workers Routes Edit; den sista tas bort när trythis-infra tagit över adresserna). Buzzys publicering fungerar med den. `TRYTHIS_COUNTRY_BYPASS` saknas fortfarande i Buzzy; ägaren lägger in den (samma värde som i network-kit) om kontrollen efter publicering ska gå igenom.
-- Verktygsläge 2026-11-30: git-push och `gh` fungerar; landsspärren och agentens nätverk hindrar agenten från att öppna trythis.one-adresserna.
+- Verktygsläge 2026-11-30: git-push och `gh` fungerar.
+- Agentåtkomst 2026-12-13: trythis-infra har sparat agentvärdet för `buzzy.trythis.one` i molnmiljön Default (ägarens beslut). Proxyn lägger till rubriken; agenten sätter den aldrig själv och skriver aldrig ut den. Agenten nådde `/rooms` (network-kit 0.22.0) och startsidan med svar 200 samma dag och kan därmed kontrollera publiceringar. `buzzy-rooms.trythis.one` har inget agentvärde och behövs inte. GitHub-hemligheten `TRYTHIS_COUNTRY_BYPASS` saknas fortfarande, så kontrollen i deploy-rooms.yml ger bara en varning; det är ägarens beslut.
 - Publik status kan läsas från GitHubs Actions-sida. Bekräfta både success och commit i körningen innan du rapporterar publicerat.
 
 ## Återställningspunkt

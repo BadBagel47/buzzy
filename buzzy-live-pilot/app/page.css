@@ -2161,7 +2161,7 @@ body.buzzy-design-lab.theme-a{
 .phase-points{margin:4px 0 0;font-size:15px;font-weight:800}
 .play-dock{position:sticky;bottom:12px;z-index:20;display:grid;gap:8px;margin:0 -6px;padding:8px 6px;border-radius:20px;background:#f4f7fcf0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .play-dock:empty{display:none}
-@media(max-width:900px){.play-dock{bottom:calc(72px + env(safe-area-inset-bottom))}}
+@media(max-width:900px){.play-dock{bottom:calc(var(--host-nav-h,72px) + var(--host-card-gap,14px))}}
 .play-judge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
 .play-judge .btn{min-height:56px;font-size:16px;font-weight:800;border-radius:15px}
 .play-judge .btn.primary{background:#13936f;border-color:#13936f;color:#fff}

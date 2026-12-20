@@ -730,7 +730,7 @@ function render(){
  const pageTitle={play:'Play',players:'Players',questions:'Questions',more:'Settings',overview:'Round overview'}[state.hostTab];
  const otherStatus=state.hostTab==='play'?playHeaderTools():'';
  const hostRoot=$('#hostcontent');
- if(!hostRoot.querySelector('.nav'))hostRoot.innerHTML=`${renderNav()}<div id="host-view-content"></div>`;
+ if(!hostRoot.querySelector('.nav'))hostRoot.innerHTML=`${renderNav()}<div id="host-view-content"></div>`;watchNavHeight(hostRoot.querySelector('.nav'));
  const nav=hostRoot.querySelector('.nav');
  const pageIndex=['play','players','questions','more'].indexOf((state.hostTab==='overview')?'play':state.hostTab);
  nav.style.setProperty('--nav-index',Math.max(0,pageIndex));
@@ -1115,6 +1115,8 @@ function applyScorePolicy(before,requested){
 }
 function retryBlocked(){return (eligibleForRetry().length===0)}
 function retryButtonLabel(){return retryBlocked()?'No eligible players to retry question':'Retry question'}
+// #469: the Play dock sits one card gap above the tab bar, whatever the bar's height.
+function watchNavHeight(nav){if(!nav||nav._heightWatched||!window.ResizeObserver)return;nav._heightWatched=true;new ResizeObserver(()=>{if(nav.isConnected)document.documentElement.style.setProperty('--host-nav-h',nav.getBoundingClientRect().height+'px');}).observe(nav);}
 function hostPhaseInfo(selectedBuzz,canScore){
  const name=id=>state.players.find(x=>x.id===id)?.name||'Player';
  const res=state.feedResolved;
@@ -1192,8 +1194,8 @@ function renderPlay(){
    }).join('')}</div>`:'<div class="inner muted sm host-empty-message" style="padding:13px;text-align:center">No buzzes yet</div>'}
    <div class="split demo-tools-row prototype-only"><span class="sm muted">Demo tools</span>${actionButton('Simulate next buzz','simulate','btn sm',over?'':'disabled')}</div>
    ${state.attempts.length?`<details class="previous-attempts"><summary>Previous attempts (${state.attempts.length})${unifiedChevron()}</summary>${state.attempts.map(a=>`<p class="sm muted">Attempt ${a.number}: ${a.buzzes.map(b=>safe(state.players.find(p=>p.id===b.id)?.name)).join(', ')||'No buzzes'}</p>`).join('')}</details>`:''}
-  </div> </div>
-  <div class="play-dock">${judgeRow}${primary}${overridePrompt}${!state.quickQuestion?`<div class="quickplay-actions">${actionButton('Skip & next','request-skip','btn soft slate-skip-next')}${state.phase==='closed'?actionButton(retryButtonLabel(),'reset',`btn ${retryBlocked()?'retry-unavailable':''}`,retryBlocked()?'disabled':''):''}</div>`:['open','locked','closed'].includes(state.phase)?`<div class="quickplay-actions">${state.phase==='open'||state.phase==='locked'?actionButton('Skip & next','next-question','btn'):state.phase==='closed'?actionButton(retryButtonLabel(),'reset',`btn ${retryBlocked()?'retry-unavailable':''}`,retryBlocked()?'disabled':''):''}</div>`:''}</div>
+  </div>
+  <div class="play-dock">${judgeRow}${primary}${overridePrompt}${!state.quickQuestion?`<div class="quickplay-actions">${actionButton('Skip & next','request-skip','btn soft slate-skip-next')}${state.phase==='closed'?actionButton(retryButtonLabel(),'reset',`btn ${retryBlocked()?'retry-unavailable':''}`,retryBlocked()?'disabled':''):''}</div>`:['open','locked','closed'].includes(state.phase)?`<div class="quickplay-actions">${state.phase==='open'||state.phase==='locked'?actionButton('Skip & next','next-question','btn'):state.phase==='closed'?actionButton(retryButtonLabel(),'reset',`btn ${retryBlocked()?'retry-unavailable':''}`,retryBlocked()?'disabled':''):''}</div>`:''}</div> </div>
  </div>`
 }
 function renderQuestions(){

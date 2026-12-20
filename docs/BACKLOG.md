@@ -14,27 +14,32 @@ Statusfältet anger det senaste verifierade steget: registrerat → körbesked �
 
 ## Proposed runs
 
-Förslag 2026-11-21: fokus på flytten till network-kit (#408). Körning A (#441, #442, #429) och B (#444) är publicerade 2026-11-21. network-kits stöd (F-147–F-151, D-152) byggs i network-kit; version 0.21.0 och strax efter 0.22.0 är publicerade 2026-11-21 (taggar kontrollerade av agenten); flytten använder `v0.22.0`. Körning F kan starta på körbesked. Modellnivåer anges neutralt.
+Förslag 2026-12-20. Prioriterat för: säkerhet och synliga fel först, sedan spelkänslan.
 
-- **G** – stark modell, hög nivå – Firebase tas bort (#408 steg 5, användarens begäran 2026-11-28; föreslagen ordning, väntar på körbesked per steg)
-  - G1 (**publicerat 2026-11-28**, `ae15857`) – network-kit för alla nya rum: valet på startsidan tas bort, och texterna följer ett system (6 teckens kod, integritetstexten, rummets livslängd i Settings, en viewerskärm). Firebase-koden finns kvar, så det går att backa.
-  - G2 (**publicerat 2026-11-28**) – sidorna flyttar från Firebase Hosting till Workern på `buzzy.trythis.one`; publiceringen blir ett Cloudflare-flöde. Kräver användaren: DNS-posten för `buzzy.trythis.one` i Cloudflare och den egna domänen i Firebase-konsolen. **2026-11-28, G2a källändring och lokalt prov:** Workern serverar sidorna (`npm run build:worker` bygger `dist-worker/` med säkerhetsrubriker i `_headers`; sidorna ansluter till rummen på sin egen adress); `deploy-rooms.yml` bygger och publicerar sidorna med rumsservern på `buzzy-rooms.trythis.one`. Lokalt prov: host, spelare och viewer från en Worker utan fel. Proven flyttas från Firebase-emulatorn i G3 i stället, när Firebase-koden tas bort. **Publicerat 2026-11-28** (`a66e8f2`, [run 46176747950](https://github.com/BadBagel47/buzzy/actions/runs/46176747950)); användarens prov på buzzy-rooms.trythis.one lyckades. **G2b publicerat 2026-11-28** (`edf7f64`, [run 46181184946](https://github.com/BadBagel47/buzzy/actions/runs/46181184946)): buzzy.trythis.one är Workerns egen adress.
-  - G3 (**publicerat 2026-11-30**, `b449ade`, [run 46330260943](https://github.com/BadBagel47/buzzy/actions/runs/46330260943)) – Firebase-koden, databasreglerna, `ops/`, Firebase-arbetsflödena och beroendet tas bort, efter en återställningstagg. **2026-11-30, källändring och prov (användaren: "Kör G3"):** taggen `fore-g3`; Firebase-klienten, databasreglerna och regelgeneratorn, emulatorskripten, `ops/`, Firebase-arbetsflödena (`firebase-pilot.yml`, `firebase-inventory.yml`, `release-publish.yml`) och paketen `firebase`/`firebase-tools` borttagna; proven körs mot en lokal rumsserver; Firebase-specifika prov (databasregler, Firebase-transport) borttagna, övriga omskrivna; `deploy-rooms.yml` kör hela sviten före publicering. Rättat på vägen: hostens avslut väntar tills rummet bekräftat stängningen (annars kunde rummet fortsätta för spelarna); en spelare som kommer tillbaka under sitt namn som ny deltagare (t.ex. efter hävd avstängning) tar över sin plats och poäng om den gamla inte är ansluten; hostsidan går bara med som host; viewerns nedräkning visar aldrig mer än hela tiden.
-  - G4 (**gjort 2026-11-30**) – användaren stänger Firebase-projektet (raderar databasens data, eventuellt projektet). Användaren tog bort projektet `buzzy-197dc` i Firebase-konsolen och GitHub-miljöerna `firebase-pilot` och `firebase-inventory` (med deras variabler); agenten tog bort Firebase-adresserna från Workerns tillåtna sidor. Miljön `github-pages` är oanvänd (ingen sida publicerad).
-- **C** – stark modell, medelnivå – Det som stör egna prov på Firebase
-  - #417 – En nekad sparning stoppas med ett läsbart besked, och formuläret kontrollerar bildadressen.
+- **A** – standardmodell, medelnivå – Säkerhet i verktyg och prov
+  - #470 – Uppdatera wrangler och vite; tar bort de kända sårbarheterna i utvecklingsverktygen. Hela provsviten, torrkörning och ren `npm audit`.
+  - #468 a – Automatiskt prov med HTML i spelarnamn och frågor; skyddet kan inte försvinna av misstag. (b: ägaren stänger falsklarmen; c: begäran till network-kit om deras två larm.)
+- **B** – stark modell, hög nivå – Rundan hos hosten och spelarna (#469 punkt 1–3 och småfixarna) – väntar på svar
+  - #469 – En layout per läge på hostens Play, tydligt resultat hos hosten och spelarna, och småfixarna. Ger en tydligare runda.
+  - Fråga: vilka designpunkter ska med? Rekommendation: punkt 1–3 och småfixarna först.
+- **C** – stark modell, medelnivå – Kvarvarande buggar från Firebase-tiden (undersöks först)
   - #418 – Viewerns frågetext kommer tillbaka efter en dold fråga.
+  - #417 – En nekad sparning ger ett läsbart besked i stället för upprepade försök (kontrolleras om den finns kvar på nya rumsservern).
 - **D** – standardmodell, medelnivå – Tillgänglighet
-  - #436, #437, #438, #440 – Kontrast, skärmläsare, storlekar och enhetliga ord.
-- **E** – stark modell, hög nivå – Lägre AI-kostnad
-  - #414 – Promptcachning, faktakoll av reservfrågor bara vid behov och kostnad per steg.
-- **F** – Flytten, steg 2: byggd, sidorna och rumsservern publicerade 2026-11-21 (#408). Nästa: användarprov med Playtest, sedan network-kit som förval.
+  - #436, #437, #438, #440 – Bättre kontrast, upplästa besked för skärmläsare, större knappar och texter, enhetliga ord.
+- **E** – stark modell, hög nivå – Tv-vyn (#469 punkt 5) – bygger på B
+  - #469 – Automatiskt läge med QR och kod i lobbyn, stor visning av den som buzzade först, större text.
+- **F** – stark modell, hög nivå – Ett gemensamt utseende och det mörka temat – bygger på B, väntar på svar
+  - #463, #469 punkt 4, 7 – Hostens mörka tema utgår från spelarnas navy; tydliga sekundärknappar; samma färgskala i hela Buzzy.
+  - Fråga: ska hostens mörka tema utgå från spelarnas navy? Rekommendation: ja.
+- **G** – stark modell, hög nivå – Rumsservern
+  - #458 – Mindre fynd i rumsservern och prov som saknas.
+- **H** – stark modell, hög nivå – Lägre AI-kostnad
+  - #414 – Promptcachning och faktakoll av reservfrågor bara vid behov; kostnad per steg loggas.
 
-Läggs på flytten (rättas inte på Firebase): #416, #419–#428, #432, #434. #410 byggs på network-kit. Låg prioritet: #430, #431, #435, #443.
+Väntar på andra: #450 (network-kit 0.23.0). Väntar på underlag från användaren: #332 och #405 ([PRIVACY_332.md](PRIVACY_332.md), avsnitt 5), #410 (delad vinst och över/under), #290, #345, #284. Anpassningsplanens punkt 1.1 (webbgrunderna) ligger i HANDOFF.md under Pending adaptation.
 
-Väntar på underlag från användaren: #332 och #405 (beslut enligt avsnitt 5 i [PRIVACY_332.md](PRIVACY_332.md)), #410 (närmast vinner: delad vinst och över/under), #290, #345, #284.
-
-Parkerat: #331, #348, #349, #350, #351 väg 2, #360, #377 (bevakas), #380.
+Parkerat: #331, #348, #349, #350, #351 väg 2, #360, #377 (bevakas), #380, #451.
 
 ## Aktuell status
 

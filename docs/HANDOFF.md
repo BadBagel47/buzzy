@@ -4,7 +4,8 @@ Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 
 ## Agentregler och inventering
 
-- Agentregler: v1.6 (2026-11-13), https://raw.githubusercontent.com/BadBagel47/agent-rules/main/AGENTS.md . Anpassat till v1.5 och v1.6 2026-11-13; repot följde inte agentreglerna dessförinnan.
+- Agentregler: v1.18 (2026-12-16), https://raw.githubusercontent.com/BadBagel47/agent-rules/main/AGENTS.md . Anpassat till v1.18 2026-12-20 (från v1.6). Nytt sedan v1.6 som påverkar arbetet: svarsformatet (inga hashar, filnamn eller mätvärden i chatten, rapport på högst cirka tio rader, frågor med Q-etiketter, direktlänk och kodblock i manuella steg, slå upp värden själv), körförslag med motivering, modell och nivå per grupp och högst fem frågor, delad infrastruktur via trythis-infra och delad design via trythis-design, kort säkerhetsgenomgång före publicering av ändringar som rör nycklar, åtkomst eller användardata, säkerhetslarm läses vid start, sparsamt med tokens, samt WEB.md (webbgrunder) för webbprojekt.
+- Säkerhetsinställningar (kontrollerat 2026-12-20): Dependabot-larm och säkerhetsuppdateringar, hemlighetsskanning med push-skydd och CodeQL (standarduppsättning, repot är publikt) är på. Agenten kan inte läsa larmen själv (GitHubs API för larmen är spärrat i molnsessionen); larmen förmedlas av ägaren eller trythis-infra.
 - Inventory: 2026-11-13
 - Projektspråk: engelska i produkttexten (host, spelare, viewer). Dokument på svenska, kod och commits på engelska.
 - Publiceringsmetod: Cloudflare-Workern `buzzy-rooms` via push till `release` (se Publicering och åtkomst; Firebase Hosting fram till 2026-11-28). Push till `main` publicerar inte.
@@ -17,7 +18,8 @@ Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 ### Beslut
 
 - 2026-11-13: ID-formatet `#NNN` behålls (anpassningsplanens punkt 3.1). Det avviker från agentreglernas B-/F-/D-NNN. Regeltexten finns i [AGENTS.md](../AGENTS.md).
-- 2026-11-13: anpassningen till agentreglerna v1.5 är genomförd (punkterna 1–4). Ingen anpassning väntar.
+- 2026-11-13: anpassningen till agentreglerna v1.5 är genomförd (punkterna 1–4).
+- 2026-12-20: anpassningen till v1.18 är gjord i dokumenten. Kvar under Pending adaptation: punkt 1.1 (webbgrunderna i WEB.md).
 - 2026-11-13 (#406, integritetstexten): ansvarig anges som "Buzzy" utan namn, ett kontaktformulär läggs till senare, och texten beskriver läget i dag. Agenten har påpekat att det troligen inte räcker för GDPR:s krav på identitet och kontaktuppgift.
 - 2026-11-18 (#408, flytten till network-kit): vid flytten får rummen fler spelarplatser och färre storskärmar än i dag (12 och 4), och rumskoderna blir 6 tecken. Exakta antal bestäms vid flytten.
 - 2026-11-21 (#408): fokus på flytten till network-kit; network-kits stöd (F-147–F-151, D-152) byggs först; 30 spelare och 1 storskärm per rum; egen Worker på egen underdomän under provperioden; adminsidan och Playtest används; samma Cloudflare-nyckel som de andra spelen. Detaljer i [NETWORK_KIT_408.md](NETWORK_KIT_408.md).
@@ -25,6 +27,10 @@ Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 - 2026-11-21 (#408): rumsservern `buzzy-rooms` är publicerad på `buzzy-rooms.trythis.one` ([run 44962882792](https://github.com/BadBagel47/buzzy/actions/runs/44962882792), `7aa345f`, network-kit 0.22.0). Kontrollen efter publiceringen stoppades av landsspärren på trythis.one (GitHub-hemligheten `TRYTHIS_COUNTRY_BYPASS` saknas), och agentens miljö blockeras också; användaren kontrollerar från Sverige. Spelet `buzzy-rooms` läggs till på adminsidan för hand tills network-kit F-159 finns. Nästa steg: användarprov med valet "New room server (trial)".
 - 2026-11-30 (#408): flytten är klar (G1–G4). Buzzy körs helt på Cloudflare; Firebase-koden och Firebase-projektet är borttagna. Användaren har provat på buzzy.trythis.one (host, spelare, poäng, avslut). Nästa: skriptade Playtest-prov (#450) när network-kit 0.23.0 är publicerad, #458 (mindre fynd i rumsservern) och network-kit B-163.
 - Övriga beslut om arbetssättet finns i [WORKING_AGREEMENTS.md](WORKING_AGREEMENTS.md), och mål och pausade spår i [PLAN.md](PLAN.md). Kör betyder bygga, prova, pusha och publicera via `release`.
+
+### Pending adaptation
+
+- Punkt 1.1 (2026-12-20): webbgrunderna i WEB.md (punkt 1–8: ingen blå tryckmarkering, egen pil i rullgardiner, symboler på rätt höjd, siffror och ord, mobilgrunder, tillgänglighet, professionell UI/UX) läggs in i Buzzy där de saknas. Buzzy har en egen design och behåller den (WEB.md punkt 9). Väntar på användarens godkännande; görs efter designvalen i #469 så att arbetet inte görs två gånger.
 
 ### Dokumentkarta
 

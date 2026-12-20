@@ -19,7 +19,8 @@ Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 
 - 2026-11-13: ID-formatet `#NNN` behålls (anpassningsplanens punkt 3.1). Det avviker från agentreglernas B-/F-/D-NNN. Regeltexten finns i [AGENTS.md](../AGENTS.md).
 - 2026-11-13: anpassningen till agentreglerna v1.5 är genomförd (punkterna 1–4).
-- 2026-12-20: anpassningen till v1.18 är gjord i dokumenten. Kvar under Pending adaptation: punkt 1.1 (webbgrunderna i WEB.md).
+- 2026-12-20: anpassningen till v1.18 är gjord i dokumenten.
+- 2026-12-20 (användaren: "Q2 och q3 rek"): hostens mörka tema ska utgå från spelarnas navy, med en gemensam färgskala i hela Buzzy (#463, #469 punkt 4 och 7). Webbgrunderna i WEB.md (anpassningsplanens punkt 1.1) läggs in i Buzzy där de saknas, efter körningen för det mörka temat; Buzzy behåller sin egna design.
 - 2026-11-13 (#406, integritetstexten): ansvarig anges som "Buzzy" utan namn, ett kontaktformulär läggs till senare, och texten beskriver läget i dag. Agenten har påpekat att det troligen inte räcker för GDPR:s krav på identitet och kontaktuppgift.
 - 2026-11-18 (#408, flytten till network-kit): vid flytten får rummen fler spelarplatser och färre storskärmar än i dag (12 och 4), och rumskoderna blir 6 tecken. Exakta antal bestäms vid flytten.
 - 2026-11-21 (#408): fokus på flytten till network-kit; network-kits stöd (F-147–F-151, D-152) byggs först; 30 spelare och 1 storskärm per rum; egen Worker på egen underdomän under provperioden; adminsidan och Playtest används; samma Cloudflare-nyckel som de andra spelen. Detaljer i [NETWORK_KIT_408.md](NETWORK_KIT_408.md).
@@ -30,7 +31,7 @@ Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 
 ### Pending adaptation
 
-- Punkt 1.1 (2026-12-20): webbgrunderna i WEB.md (punkt 1–8: ingen blå tryckmarkering, egen pil i rullgardiner, symboler på rätt höjd, siffror och ord, mobilgrunder, tillgänglighet, professionell UI/UX) läggs in i Buzzy där de saknas. Buzzy har en egen design och behåller den (WEB.md punkt 9). Väntar på användarens godkännande; görs efter designvalen i #469 så att arbetet inte görs två gånger.
+- Ingen. Punkt 1.1 (webbgrunderna) godkändes 2026-12-20 och ligger i körförslaget i backloggen.
 
 ### Dokumentkarta
 

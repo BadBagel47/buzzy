@@ -23,17 +23,18 @@ Förslag 2026-12-20 (efter körning A och B samma dag). Prioriterat för: säker
   - #436, #437, #438, #440 – Bättre kontrast, upplästa besked för skärmläsare, större knappar och texter, enhetliga ord.
 - **C** – stark modell, hög nivå – Tv-vyn
   - #469 punkt 5 – Automatiskt läge med QR och kod i lobbyn, stor visning av den som buzzade först, större text.
-- **D** – stark modell, hög nivå – Ett gemensamt utseende och det mörka temat – väntar på svar
-  - #463, #469 punkt 4 och 7 – Hostens mörka tema utgår från spelarnas navy; tydliga sekundärknappar; samma färgskala i hela Buzzy.
-  - Fråga: ska hostens mörka tema utgå från spelarnas navy? Rekommendation: ja.
+- **D** – stark modell, hög nivå – Ett gemensamt utseende och det mörka temat
+  - #463, #469 punkt 4 och 7 – Hostens mörka tema utgår från spelarnas navy (beslut 2026-12-20); tydliga sekundärknappar; samma färgskala i hela Buzzy.
 - **E** – stark modell, hög nivå – Spelaren som väntar, prispall och startsida
   - #469 punkt 4, 6 och 8 – Tydligare väntläge för spelaren, slutställning med prispall och en startsida där hosting syns lika tydligt som Join.
 - **F** – stark modell, hög nivå – Rumsservern
   - #458 – Mindre fynd i rumsservern och prov som saknas.
 - **G** – stark modell, hög nivå – Lägre AI-kostnad
   - #414 – Promptcachning och faktakoll av reservfrågor bara vid behov; kostnad per steg loggas.
+- **H** – stark modell, hög nivå – Webbgrunderna (anpassningsplanens punkt 1.1, godkänd 2026-12-20) – bygger på D
+  - WEB.md punkt 1–8 – Det som saknas av webbgrunderna läggs in (ingen blå tryckmarkering, egen pil i rullgardiner, symboler på rätt höjd, mobil- och tillgänglighetsgrunder); Buzzy behåller sin design.
 
-Väntar på ägaren: #468 b (stänga falsklarmen och larmet om Google-nyckeln). Väntar på andra: #450 och nästa vendorkopia (network-kit 0.23.0, med rättelserna för #468 c). Väntar på underlag från användaren: #332 och #405 ([PRIVACY_332.md](PRIVACY_332.md), avsnitt 5), #410 (delad vinst och över/under), #290, #345, #284. Anpassningsplanens punkt 1.1 (webbgrunderna) ligger i HANDOFF.md under Pending adaptation.
+Väntar på ägaren: #468 b (stänga falsklarmen och larmet om Google-nyckeln). Väntar på andra: #450 och nästa vendorkopia (network-kit 0.23.0, med rättelserna för #468 c). Väntar på svar: #471 (ska Cloudflares besöksstatistik vara påslagen?). Väntar på underlag från användaren: #332 och #405 ([PRIVACY_332.md](PRIVACY_332.md), avsnitt 5), #410 (delad vinst och över/under), #290, #345, #284.
 
 Parkerat: #331, #348, #349, #350, #351 väg 2, #360, #377 (bevakas), #380, #451.
 

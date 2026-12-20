@@ -163,7 +163,7 @@
 .play-mode-option{border:1px solid transparent;background:transparent;border-radius:9px;color:#5e6c83;min-height:42px;padding:8px 6px;font-size:12px;font-weight:850;}
 .play-mode-option.active{background:#fff;border-color:#ccd8ee;box-shadow:0 1px 5px #233c6920;color:#2853d0}
 .buzz-header-inline{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
-.buzz-count{font-size:12px;color:#64758e;font-weight:750;white-space:nowrap}
+.buzz-count{font-size:12px;color:#4c5b75;font-weight:750;white-space:nowrap}
 .library-status{display:inline-block;font-size:10px;font-weight:800;margin-top:8px;border-radius:6px;padding:3px 7px}
 .library-status--active{background:#e2f8ed;color:#147f4d}
 .library-status--inactive{background:#f1f3f7;color:#67758b}
@@ -1568,7 +1568,7 @@ body.buzzy-design-lab.theme-a{
 .theme-a .library-card-points svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .theme-a .library-card-points.correct svg{color:#168b59}
 .theme-a .library-card-points.incorrect svg{color:#bd4055}
-.theme-a .library-card-meta .library-card-mode{font-weight:600;color:#617b97}
+.theme-a .library-card-meta .library-card-mode{font-weight:600;color:#4c5b75}
 .theme-a .library-question-card .library-status{align-self:flex-start;white-space:nowrap;}
 .theme-a .library-card-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-left:45px}
 .theme-a .library-card-actions .btn{min-height:39px;padding:8px 13px;font-size:13px;border-radius:10px}

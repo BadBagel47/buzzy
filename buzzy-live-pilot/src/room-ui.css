@@ -232,7 +232,7 @@ html[data-network-role=player] .theme-a .buzz-face-clock { will-change:auto; }
 }
 .viewer-mode .settings-group-caption { margin-top:8px; }
 /* Focus rings only for keyboard use; a pointer press or a script focus never draws one. */
-html[data-network-role=host][data-input=pointer] :is(button,a,summary,input,select,textarea):focus-visible { outline:none!important; }
+html[data-network-role=host][data-input=pointer] :is(button,a,summary):focus-visible { outline:none!important; }
 /* #356: the viewer panel opened from the header reuses the Settings markup; give its groups the same spacing. */
 .studio-modal .viewer-settings .settings-subgroup + .settings-subgroup { margin-top:16px;padding-top:14px;border-top:1px solid #cfdae6; }
 .studio-modal .viewer-settings .settings-subhead { margin:0 0 6px;font-size:15px; }
@@ -404,3 +404,28 @@ html[data-network-role=host] .studio-modal .question-delete { margin-top:10px; }
 /* #469: with Switch automatically on, no single view is chosen. */
 .viewer-mode.is-auto .play-mode-switch::before,.theme-a.lab-host-view.buzzy-design-lab .viewer-mode.is-auto .play-mode-switch::before{opacity:0}
 .viewer-mode .switchrow{margin-bottom:10px}
+
+/* #436: contrast. A focus ring that stands out in both host themes, stronger secondary text in the light host theme,
+   switches whose off state is visible, and white text on the player's coin that reaches 3:1 or more. */
+html[data-network-role=host] :is(button,a,summary,input,select,textarea,[tabindex]):focus-visible { outline:3px solid #315de8;outline-offset:2px; }
+html[data-network-role=host] { --muted:#4c5b75;--orange:#8a4f0a; }
+html[data-network-role=host] .toggle:not(:checked) { box-shadow:inset 0 0 0 1px #7f96b4; }
+html[data-network-role=player] .theme-a .phone { --buzzy-active-surface:radial-gradient(circle at 33% 19%,#1f9b72,#116549 78%);--buzzy-correct-surface:linear-gradient(155deg,#169a6f,#0e7455);--buzzy-turn-surface:linear-gradient(155deg,#2a7f8a,#1c557d); }
+html[data-network-role=player] .theme-a .phone .coin-buzzer.coin-can-buzz .coin-front { background:#167a58; }
+
+/* #437: text for screen readers only. */
+.sr-only { position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+
+/* #438: sizes and layout. Host secondary text keeps the 14 px minimum, players read the room label and the feed,
+   close buttons are easy to hit, and short screens keep the tab bar in the page instead of covering it. */
+html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui :is(.buzz-row-subtitle,.buzz-result-row .time,.overview-status,.overview-source,.buzz-count) { font-size:var(--host-small-text)!important; }
+html[data-network-role=player] .theme-a .ph-code small { font-size:11px; }
+html[data-network-role=player] .theme-a .feed-answering-suffix { font-size:clamp(12px,3.3vw,13px); }
+html[data-network-role=host] :is(.mini-close,.lb-close) { min-width:44px;min-height:44px; }
+@media (max-width:360px) { html[data-network-role=host] .library-question-card .library-actions-column { grid-column:1 / -1;grid-row:auto;align-self:stretch;display:flex;gap:8px;justify-content:flex-end; } }
+@media (max-height:420px) { html[data-network-role=host] .nav { position:static!important; } html[data-network-role=host] .play-dock { bottom:12px; } }
+/* #438: on a phone held sideways the buzzer stays on screen: the question card gives up its fixed height. */
+@media (orientation:landscape) and (max-height:480px) {
+ html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .phone .ph-question { min-height:0;max-height:26vh;margin-top:6px; }
+ html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .phone .player-buzzer-space { flex:1 0 110px;min-height:110px;padding:6px 0; }
+}

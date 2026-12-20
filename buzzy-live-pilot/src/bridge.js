@@ -189,9 +189,28 @@ async function preparePlayer(p){
  if(generation!==loadGeneration)return;
  try{await client.command({action:'ready',code,key:p.loadKey,status:result});}catch(e){if(generation===loadGeneration)api.tip('Unable to confirm question readiness.');}
 }
+// #437: one quiet status line tells screen-reader users what changed: for players their buzzer and result,
+// for the host who buzzed. It is only written when the words change.
+let liveText='',liveBuzzes=0;
+function announce(text){
+ if(!text||text===liveText)return;liveText=text;
+ let node=document.getElementById('live-announcer');
+ if(!node){node=document.createElement('div');node.id='live-announcer';node.className='sr-only';node.setAttribute('role','status');node.setAttribute('aria-live','polite');document.body.append(node);}
+ node.textContent=text;
+}
+function announceRound(){
+ if(isHost){
+  const n=s.buzzes.length;
+  if(n>liveBuzzes){const b=[...s.buzzes].sort((x,y)=>x.order-y.order)[n-1],who=s.players.find(p=>p.id===b?.id)?.name||'A player';announce(n===1?`${who} buzzed first`:`${who} buzzed`);}
+  liveBuzzes=n;return;
+ }
+ const result=document.querySelector('.round-result');
+ announce(result?[...result.children].map(e=>e.textContent).join('. '):document.querySelector('.coin-buzzer')?.getAttribute('aria-label'));
+}
 function afterRender(){
  syncExitControls();roomUi.sync();celebration.sync();
  if(!s.networkReady)return;
+ announceRound();
  document.documentElement.toggleAttribute('data-network-busy',busy||offlineShown||blocked);
  const badge=document.querySelector('.headbar .tag.desktoponly');if(badge)badge.textContent=isHost?'HOST':'PLAYER';document.title=`Buzzy · ${isHost?'Host':'Player'}`;
  const allowedLocal=a=>localActions.has(a);
@@ -291,7 +310,7 @@ function syncExitControls(){
  if(!isHost){
   const member=s.players.find(p=>p.id===client?.uid);
   document.documentElement.toggleAttribute('data-player-status-visible',!s.networkReady||offlineShown||blocked||roomEnded||status.dataset.error==='true'||['kicked','banned'].includes(member?.status));
-  const button=document.querySelector('[data-action="network-open-leave"]');if(button){button.setAttribute('aria-label',roomEnded?'Back to start':'Leave room');button.title=roomEnded?'Back to start':'Leave room';}
+  const button=document.querySelector('[data-action="network-open-leave"]');if(button){const label=roomEnded?'Back to start':isHost?'End game':'Leave room';button.setAttribute('aria-label',label);button.title=label;}
  }
  if(!s.modal?.startsWith('network-'))return;
  document.querySelectorAll('#modalroot [data-action="network-confirm-exit"],#modalroot [data-action="close-modal"]').forEach(button=>{button.disabled=!!exitTask;});

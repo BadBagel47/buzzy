@@ -38,7 +38,7 @@ await test('Network interruption restores the room and the same participant, wit
   record('A dropped connection without a browser online event reconnects');
   // The room server cannot be reached while the host page reloads; the page itself still loads.
   let block=true;await hc.route(ROOMS,route=>block?route.abort():route.continue());await hc.routeWebSocket('ws://127.0.0.1:8787/**',ws=>{if(block)ws.close();else ws.connectToServer();});
-  await host.reload();assert.equal(await host.locator('#leave-room').getAttribute('aria-label'),'Leave room');assert.equal(await host.title(),'Buzzy · Host');
+  await host.reload();assert.equal(await host.locator('#leave-room').getAttribute('aria-label'),'End game');assert.equal(await host.title(),'Buzzy · Host');
   await host.locator('#network-retry:not([hidden])').waitFor({timeout:22000});
   block=false;await host.locator('#network-retry').click().catch(()=>{});await ready(host);assert.equal(await identity(host),uid);assert.equal(await host.evaluate(()=>window.BuzzyView.state.code),code);
   record('Unreachable room server on reload: finite wait, retry, and the same host comes back');

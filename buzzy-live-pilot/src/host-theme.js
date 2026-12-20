@@ -48,7 +48,8 @@ export function mapValue(value,kind){
 function kindOf(property){
  if(property.startsWith('--'))return /text|ink|muted|subtitle|fg/.test(property)?'text':/border|line/.test(property)?'border':/shadow/.test(property)?null:'bg';
  if(['color','fill','stroke','caret-color','-webkit-text-fill-color','text-decoration-color'].includes(property))return 'text';
- if(/^(border|outline)/.test(property))return 'border';
+ if(/^outline/.test(property))return 'text'; // #436: the focus ring stays bright in the dark theme
+ if(/^border/.test(property))return 'border';
  if(/^background/.test(property))return 'bg';
  return null;
 }

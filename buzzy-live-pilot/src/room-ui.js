@@ -72,7 +72,7 @@ export function installRoomUi({api,isHost,getCode,getViewerKey=null,viewer=null}
  }
  function setStatus(code,text,error){
   const status=document.getElementById('network-status');
-  if(!isHost){status.textContent=text;return;}
+  if(!isHost){if(status.textContent!==text)status.textContent=text;return;} // #437: only real changes are announced
   renderHostStatus(code,text,error);
  }
  document.querySelector('.host-notice-dismiss')?.addEventListener('click',()=>{const notice=document.getElementById('host-network-notice');notice.dataset.dismissed='true';notice.hidden=true;const summary=document.getElementById('host-status-summary');summary.setAttribute('aria-expanded','false');summary.focus({preventScroll:true});});

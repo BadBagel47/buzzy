@@ -79,8 +79,8 @@ body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% -15%,rgb
 .row .tag{grid-column:1/-1;font-size:.62em;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
 .buzzes .row:not(.turn):not(.ok) .tag{display:none}
 .buzzes .row.turn,.buzzes .row.ok{font-size:4cqh;padding:2.2cqh 1.8cqh}
-.row.turn{background:linear-gradient(155deg,#3eafbb,var(--turn));border-color:transparent}
-.row.ok{background:linear-gradient(155deg,#2bcea0,var(--ok));border-color:transparent;position:relative;animation:okpop 1s var(--ease) both}
+.row.turn{background:linear-gradient(155deg,#2a7f8a,#1c557d);border-color:transparent}
+.row.ok{background:linear-gradient(155deg,var(--ok),#0e7455);border-color:transparent;position:relative;animation:okpop 1s var(--ease) both}
 .row.turn .r,.row.turn .t,.row.ok .r,.row.ok .t{color:#f5f9ff}
 .buzzes .row.bad{background:#1a2740;border:1px solid #5d3447;opacity:.85;animation:badshake .55s var(--ease) both}
 .buzzes .row.bad .n{color:#c9d6ea;font-weight:700}
@@ -110,7 +110,7 @@ body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% -15%,rgb
 .lb .row .r{text-align:center;color:var(--text)}
 .lb .row .s{font-weight:900;font-variant-numeric:tabular-nums}
 .lb .row .s small{font-weight:700;opacity:.8}
-.lb .row.first{background:linear-gradient(155deg,#2bcea0,var(--ok));border-color:transparent}
+.lb .row.first{background:linear-gradient(155deg,var(--ok),#0e7455);border-color:transparent}
 .viewer-empty{color:var(--muted);list-style:none;font-size:3cqh;text-align:center}
 
 /* Join screen. */
@@ -167,13 +167,15 @@ body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% -15%,rgb
  .qtext{max-width:88cqw}
  .main.res .stage{transform:none}
  .buzzes{position:static;transform:none;opacity:1;width:auto;margin-top:2cqh;display:none}
- .main.res .buzzes{display:flex}
+ .main.res .buzzes{display:flex;min-height:24cqh}
  .jbody{flex-direction:column}
  .qr{width:min(70cqw,40cqh)}
 }
 @media (prefers-reduced-motion:reduce){
  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
  .trail,.confetti{display:none}
+ /* #438: the countdown ring is a progress indicator, so it keeps running. */
+ .ring .bar.run{animation-duration:var(--dur,10s)!important}
 }
 
 /* #469: the first buzzer large on the TV, and larger rows so names read from across the room. */

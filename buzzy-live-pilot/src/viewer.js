@@ -1,3 +1,4 @@
+import './fonts.js';
 import {isRoomCode} from './room-code.js';
 // #347/#352/#354: read-only viewer screen for a TV or projector.
 // It shows only question-related state chosen by the host and never writes game state;

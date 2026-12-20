@@ -1,3 +1,4 @@
+import './fonts.js';
 import {isRoomCode,SESSION_KEY,BACKEND_KEY} from './room-code.js';
 import {deadline} from './connection.js';
 import {clientOf} from './backend.js';

@@ -33,6 +33,7 @@ function build(){
    <p class="qnum" id="qnum"></p>
    <div class="qimg" id="qimg"><img id="qimgel" alt="Question image" referrerpolicy="no-referrer"></div>
    <h1 class="qtext" id="qtext"></h1>
+   <div class="firstbuzz" id="first" aria-live="polite"><span class="fl">First to buzz</span><span class="fn" id="firstname"></span><span class="ft" id="firsttime"></span></div>
    <div class="timer-slot" id="timer"><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="46"/><circle class="bar" id="bar" cx="50" cy="50" r="46"/></svg><div class="num" id="num" role="timer"></div></div></div>
   </div>
   <aside class="panel buzzes" id="buzzes" aria-label="Buzz order"><h2>Buzz order</h2><div class="bvp" id="bvp"><ol id="buzzlist"></ol></div></aside>
@@ -47,7 +48,7 @@ function build(){
  <div class="joined"><div class="cnt"><b id="jcount">0</b> <span id="jlabel">players joined</span></div><div class="chips" id="chips"></div></div></div></section>
 <div class="notes" id="notes" aria-live="polite"></div>`;
  $('.room strong').textContent=code;$('.jurl').textContent=location.host;$('.jcode').textContent=code;
- for(const id of ['topbar','v-off','v-game','v-lb','v-join','main','stage','qnum','qimg','qimgel','qtext','timer','bar','num','buzzes','bvp','buzzlist','strip','smask','striplist','lblist','chips','jcount','jlabel','notes','qr'])el[id]=document.getElementById(id);
+ for(const id of ['topbar','v-off','v-game','v-lb','v-join','main','stage','qnum','qimg','qimgel','qtext','timer','bar','num','buzzes','bvp','buzzlist','strip','smask','striplist','lblist','chips','jcount','jlabel','notes','qr','first','firstname','firsttime'])el[id]=document.getElementById(id);
  el.qimgel.addEventListener('error',()=>{el.qimg.classList.remove('on');el.stage.classList.remove('has-img');});
  built=true;
 }
@@ -131,6 +132,11 @@ function renderBuzzes(value){
   li.className=`row${state?` ${state}`:''}`;
   $('.r',li).textContent=`#${b.order}`;$('.n',li).textContent=name(b);$('.t',li).textContent=`${state==='bad'?'✕ ':''}${time(b)}`;
   $('.tag',li).textContent=state==='ok'?'✓ Correct':state==='turn'?'Answering':'';});
+ // #469: the first buzzer is shown large until the round is decided.
+ const first=buzzes.find(b=>b.order===1)||buzzes[0],decided=buzzes.some(b=>b.result==='correct');
+ const showFirst=!!first&&names&&!decided&&!results;
+ if(showFirst&&el.firstname.textContent!==first.name){el.first.classList.remove('pop');void el.first.offsetWidth;el.first.classList.add('pop');}
+ el.first.classList.toggle('on',showFirst);el.firstname.textContent=showFirst?first.name:'';el.firsttime.textContent=showFirst?time(first):'';
  if(!results&&!stripOn)el.buzzlist.replaceChildren();
  scrollList();fresh.forEach(sparkle);
 }
@@ -199,7 +205,15 @@ function trackPlayers(value,view){
 
 // #355/#370: the host picks Standby (logo only), Join, Game or Leaderboard.
 // Settings from an older host page have none of these choices: then the screen follows the earlier switches.
+// #469: Switch automatically: Join before the first question, Game while a question runs, Leaderboard between questions.
+function autoMode(value){
+ const c=value.control,q=questionFor(value),shown=!!q?.shown;
+ if(c.r<=1&&c.phase==='ready'&&!shown&&!value.round.buzzes.length)return 'join';
+ if(c.phase==='ready'&&!shown&&c.r>1&&value.settings?.viewerLeaderboard!==false)return 'lb';
+ return 'game';
+}
 function viewMode(s){
+ if(s.viewerAuto===true&&latest)return autoMode(latest);
  if(s.viewerView==='standby')return 'off';
  if(s.viewerView==='join')return 'join';
  if(s.viewerView==='leaderboard')return 'lb';

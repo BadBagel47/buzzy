@@ -24,13 +24,17 @@ await test('Viewer screen shows the host-selected question state without becomin
   // #408: the viewer screen joins with its own link; the code alone is not enough.
   const viewerLink=new URL(await host.evaluate(()=>window.BuzzyNetwork.viewerUrl())),viewerPath=viewerLink.pathname+viewerLink.search+viewerLink.hash;
   const viewer=await page({width:1280,height:720,mobile:false,path:viewerPath});await viewerReady(viewer);
-  // A new viewer starts switched off and shows only the logo until the host turns it on (#355/#356).
+  // #469: a new viewer follows the game; before the first question it shows how to join.
+  await viewer.locator('#v-join.on .qr svg').waitFor();
+  // The header button opens the viewer settings over the current view (#356); choosing a view switches automatic off.
+  await host.locator('#room-viewer').click();assert.equal(await host.locator('.studio-modal [data-toggle="viewerAuto"]').isChecked(),true,'a new viewer switches automatically');
+  await host.locator('.studio-modal [data-action="viewer-view:standby"]').click();await host.locator('.studio-modal [data-action="viewer-view:standby"][aria-pressed="true"]').waitFor();await idle(host);
+  assert.equal(await host.locator('.studio-modal [data-toggle="viewerAuto"]').isChecked(),false);
+  // Standby shows only the logo (#355/#370).
   await viewer.locator('#v-off.on .logo-big').waitFor();assert.equal(await viewer.locator('#topbar.on').count(),0);
   await viewer.waitForTimeout(1100);
   const logo=await viewer.evaluate(()=>{const r=document.querySelector('.logo-big').getBoundingClientRect();return {center:((r.top+r.bottom)/2)/innerHeight*100,mid:Math.abs((r.left+r.right)/2-innerWidth/2)};});
   assert.ok(logo.center>38&&logo.center<48&&logo.mid<innerWidthTolerance(),JSON.stringify(logo));
-  // The header button opens the viewer settings over the current view (#356); a new viewer starts in Standby (#370).
-  await host.locator('#room-viewer').click();await host.locator('.studio-modal [data-action="viewer-view:standby"][aria-pressed="true"]').waitFor();
   assert.equal(await host.locator('#host-view-content .appbar h1').isVisible(),true,'The panel opens over the current view');
   assert.ok(await host.locator('.studio-modal [data-toggle="viewerTimer"]').count()===1,'Game settings are shown even in Standby');
   await host.locator('.studio-modal [data-action="viewer-view:game"]').click();await host.locator('.studio-modal [data-action="viewer-view:game"][aria-pressed="true"]').waitFor();await idle(host);

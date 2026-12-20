@@ -16,8 +16,8 @@ const pageApi=['state','render','handle','tip','currentQ','ensureRound','resetCu
 {const missing=pageApi.filter(k=>window.BuzzyView?.[k]===undefined);if(missing.length)throw new Error(`Page script is missing BuzzyView.${missing.join(', BuzzyView.')}`);}
 const api=window.BuzzyView,s=api.state,role=window.BUZZY_RUNTIME.role,isHost=role==='host';
 const sessionKey=SESSION_KEY,status=document.getElementById('network-status'),retry=document.getElementById('network-retry');
-const privateKeys=['questions','qIndex','quickQuestion','roomCorrect','roomIncorrect','roomTimer','roomSeconds','roomCustomDurationSelected','defaultMode','roomTextVisibility','roomBuzzerStart','roundTextVisible','roundViewerHidden','roundStartTogether','setName','playedSequence','showUpNext','mode','timer','seconds','correct','incorrect','allowRepeat','allowNegativeScores','viewerView','viewerQuestionNumber','viewerQuestion','viewerTimer','viewerBuzzOrder','viewerCelebration'];
-const settingKeys=['leaderboard','playerBuzzOrder','buzzOrderNames','ownScore','showQuestionPoints','sounds','answerSounds','animations','celebration','showQuestionInfoDefault','allowJoinDuringQuestion','viewerQuestion','viewerTimer','viewerBuzzOrder','viewerLeaderboard','viewerCelebration','viewerJoinScreen','viewerQuestionNumber'];
+const privateKeys=['questions','qIndex','quickQuestion','roomCorrect','roomIncorrect','roomTimer','roomSeconds','roomCustomDurationSelected','defaultMode','roomTextVisibility','roomBuzzerStart','roundTextVisible','roundViewerHidden','roundStartTogether','setName','playedSequence','showUpNext','mode','timer','seconds','correct','incorrect','allowRepeat','allowNegativeScores','viewerView','viewerQuestionNumber','viewerQuestion','viewerTimer','viewerBuzzOrder','viewerCelebration','viewerAuto'];
+const settingKeys=['leaderboard','playerBuzzOrder','buzzOrderNames','ownScore','showQuestionPoints','sounds','answerSounds','animations','celebration','showQuestionInfoDefault','allowJoinDuringQuestion','viewerQuestion','viewerTimer','viewerBuzzOrder','viewerLeaderboard','viewerCelebration','viewerJoinScreen','viewerQuestionNumber','viewerAuto'];
 const viewerViews=['standby','join','game','leaderboard'];
 // Room settings shared with players and viewer screens; viewerView is the one text value (#355).
 function sharedSettings(){const settings=Object.fromEntries(settingKeys.map(k=>[k,!!s[k]]));settings.shareLeaderboard=!!(s.hostShowResults&&s.shareLeaderboard);settings.viewerQuestion=!!(s.viewerQuestion&&!s.roundViewerHidden);settings.viewerView=viewerViews.includes(s.viewerView)?s.viewerView:'standby';return settings;}
@@ -238,7 +238,7 @@ function handle(action){
  if(action==='copy-link'){roomUi.copyLink();return true;}
  if(action==='qr'){roomUi.openShare();return true;}
  if(action==='viewer-copy-link'){roomUi.copyViewerLink();return true;}
- if(action.startsWith('viewer-view:')){const view=action.slice(12);if(viewerViews.includes(view)&&s.viewerView!==view){s.viewerView=view;api.render();scheduleSave();}return true;}
+ if(action.startsWith('viewer-view:')){const view=action.slice(12);if(viewerViews.includes(view)&&(s.viewerView!==view||s.viewerAuto)){s.viewerView=view;s.viewerAuto=false;api.render();scheduleSave();}return true;}
  if(action==='open'||action==='present-and-open'){
   operation(async()=>{
    if(!['ready'].includes(latest.control.phase))throw new Error('This attempt has already started.');

@@ -175,3 +175,17 @@ body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% -15%,rgb
  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
  .trail,.confetti{display:none}
 }
+
+/* #469: the first buzzer large on the TV, and larger rows so names read from across the room. */
+.firstbuzz{display:none;flex-direction:column;align-items:center;gap:.6cqh;margin-top:3cqh}
+.firstbuzz.on{display:flex}
+.firstbuzz.pop{animation:firstin .55s var(--ease) both}
+@keyframes firstin{from{opacity:0;transform:scale(.9) translateY(1.5cqh)}to{opacity:1;transform:none}}
+.firstbuzz .fl{font-size:3.2cqh;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6fe0bd}
+.firstbuzz .fn{font-size:11cqh;font-weight:900;line-height:1;letter-spacing:-.02em;max-width:80cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.firstbuzz .ft{font-size:3.4cqh;color:var(--muted);font-variant-numeric:tabular-nums}
+.chipb{font-size:3.8cqh;padding:1cqh 2cqh}
+.smask{min-height:7cqh}
+.row{font-size:3.8cqh;padding:1.4cqh 2cqh}
+.buzzes{width:34cqw}
+@media (prefers-reduced-motion:reduce){.firstbuzz.pop{animation:none}}

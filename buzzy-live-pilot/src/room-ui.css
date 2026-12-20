@@ -401,3 +401,6 @@ html[data-network-role=host] .question-library-actions .btn { width:100%;justify
 
 /* #464: Delete question sits under Save question in the question editor. */
 html[data-network-role=host] .studio-modal .question-delete { margin-top:10px; }
+/* #469: with Switch automatically on, no single view is chosen. */
+.viewer-mode.is-auto .play-mode-switch::before,.theme-a.lab-host-view.buzzy-design-lab .viewer-mode.is-auto .play-mode-switch::before{opacity:0}
+.viewer-mode .switchrow{margin-bottom:10px}

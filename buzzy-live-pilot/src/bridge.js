@@ -117,7 +117,8 @@ function project(value){
  }
  s.countQuestion=c.r;s.attemptNumber=c.a;s.code=code;s.codeSource='server';s.players=value.players.map(p=>({...p}));
  s.preview=!isHost;s.viewAs=isHost?(s.players[0]?.id??null):client.uid;
- const wasShared=s.shareLeaderboard;Object.assign(s,value.settings);if(!isHost&&s.shareLeaderboard&&!wasShared){s.leaderboardDismissed={};s.leaderboardGeneration[client.uid]=(s.leaderboardGeneration[client.uid]||0)+1;}
+ const wasShared=s.shareLeaderboard,ownViewerQuestion=s.viewerQuestion;Object.assign(s,value.settings);if(isHost&&ownViewerQuestion!==undefined)s.viewerQuestion=ownViewerQuestion; // #418: the room's value covers one hidden question; the host keeps its own setting.
+ if(!isHost&&s.shareLeaderboard&&!wasShared){s.leaderboardDismissed={};s.leaderboardGeneration[client.uid]=(s.leaderboardGeneration[client.uid]||0)+1;}
  if(!isHost){
   const q={id:display?.id||'network-question',title:'Question',text:display?.text||'',image:display?.image||'',points:c.correct??1,penalty:c.incorrect??0,mode:c.mode,timer:c.timer===false?'off':String(c.ms/1000)};
   s.questions=display?.source==='prepared'?[q]:[];s.qIndex=0;s.quickQuestion=display?.source==='prepared'?null:q;

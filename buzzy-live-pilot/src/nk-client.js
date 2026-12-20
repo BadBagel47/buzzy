@@ -79,7 +79,10 @@ function makeClient(){
   if(!room||closed)return Promise.reject(new Error('This room is no longer available.'));
   const id=`r${++rid}`;
   const answer=new Promise((resolve,reject)=>requests.set(id,{resolve,reject}));
-  if(!room.send({t:'cmd',rid:id,...input,action})){requests.delete(id);return Promise.reject(new Error('You are offline. Reconnect before changing the game.'));}
+  const msg={t:'cmd',rid:id,...input,action};
+  // #417: a message larger than the room accepts is refused with its own explanation, not as a lost connection.
+  if(new TextEncoder().encode(JSON.stringify({t:'msg',d:msg})).length>(room.maxMessageBytes||256*1024)){requests.delete(id);return Promise.reject(new Error('This is too much to save in the room. Shorten or remove some questions, then try again.'));}
+  if(!room.send(msg)){requests.delete(id);return Promise.reject(new Error('You are offline. Reconnect before changing the game.'));}
   return deadline(answer,15000).finally(()=>requests.delete(id));
  }
  async function command(input){

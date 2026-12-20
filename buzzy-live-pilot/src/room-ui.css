@@ -423,7 +423,7 @@ html[data-network-role=player] .theme-a .ph-code small { font-size:11px; }
 html[data-network-role=player] .theme-a .feed-answering-suffix { font-size:clamp(12px,3.3vw,13px); }
 html[data-network-role=host] :is(.mini-close,.lb-close) { min-width:44px;min-height:44px; }
 @media (max-width:360px) { html[data-network-role=host] .library-question-card .library-actions-column { grid-column:1 / -1;grid-row:auto;align-self:stretch;display:flex;gap:8px;justify-content:flex-end; } }
-@media (max-height:420px) { html[data-network-role=host] .nav { position:static!important; } html[data-network-role=host] .play-dock { bottom:12px; } }
+@media (max-height:300px) { html[data-network-role=host] .nav { position:static!important; } html[data-network-role=host] .play-dock { bottom:12px; } }
 /* #438: on a phone held sideways the buzzer stays on screen: the question card gives up its fixed height. */
 @media (orientation:landscape) and (max-height:480px) {
  html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .phone .ph-question { min-height:0;max-height:26vh;margin-top:6px; }

@@ -1,6 +1,6 @@
 # Buzzy — läs först vid fortsatt arbete
 
-Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
+Uppdaterad 2026-12-21. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
 
 ## Agentregler och inventering
 
@@ -41,7 +41,7 @@ Uppdaterad 2026-12-20. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 
 Uppdaterat 2026-12-20. Fullständig status per ID finns i [BACKLOG.md](BACKLOG.md), och förslag på körningar under Proposed runs där.
 
-- Senaste kodpublicering: `f2dacde`, [run 50728312468](https://github.com/BadBagel47/buzzy/actions/runs/50728312468), status success; hela provsviten kördes. Innehåller #463 (mörka temat i spelarnas navy), #469 punkt 4 och 7 (en blå, röd Stop buzzers igen, Settings med End game sist) och webbgrunderna. Tidigare 2026-12-20: `eab1f29` (#436–#440), `b48681f` (#469 punkt 5), `0845d43` (#418, #417), `3e89623` (#470, #468 a, #469 punkt 1–3). Inte provade av användaren.
+- Senaste kodpublicering: `ca7ddd8`, [run 50801071344](https://github.com/BadBagel47/buzzy/actions/runs/50801071344), status success, 2026-12-21; hela provsviten kördes. Innehåller #469 punkt 6 och 8 och spelarens väntläge (prispall, startsida, vilka som är i rummet), #458 (rumsserverns kontroller och prov) och #414 (promptcachning, reserver kollas bara vid behov, kostnad per steg). Tidigare: `f2dacde` (#463, #469 punkt 4 och 7, webbgrunderna) och flera publiceringar 2026-12-20. Inte provade av användaren.
 - 2026-11-13: #404 (provfelet) är rättat. Provet var inaktuellt sedan #335, eftersom en avstängd spelare lämnar via statusskärmen. Det är bara en provändring, så ingen ny publicering behövs.
 - 2026-11-13: underlaget för #332 och #405 (integritet, lagring, gallring) finns i [PRIVACY_332.md](PRIVACY_332.md). Det väntar på användarens beslut.
 - 2026-11-12: AI-frågor (#387–#395) och demoläget (#388) är live. Prov mot riktiga Claude väntar på användarens nyckel.
@@ -57,7 +57,7 @@ Uppdaterat 2026-12-20. Fullständig status per ID finns i [BACKLOG.md](BACKLOG.m
 ## Nästa steg
 
 0. #468: a och c klara (provet publicerat 2026-12-20; network-kit 0.23.0 har rättelserna). b väntar på ägaren: stänga falsklarmen och larmet om Google-nyckeln.
-0b. #469: punkt 1–5 och 7 publicerade 2026-12-20 (inte provade av användaren). Punkt 6, 8 och spelarens väntläge ligger i körförslaget.
+0b. #469: alla punkter publicerade 2026-12-20 och 2026-12-21 (inte provade av användaren).
 1. Användaren beslutar om #332 och #405 enligt avsnitt 5 i [PRIVACY_332.md](PRIVACY_332.md). Därefter registreras genomförandet (sida och gallring).
 2. Användarprov: touch-dragning (#400), mörkt tema i WebKit, iPad med Brave (#353), vibration (#290).
 3. Prov av #387 (AI-frågor) mot riktiga Claude när nyckeln finns.
@@ -88,7 +88,7 @@ Uppdaterat 2026-11-30 (#408 G3: Firebase är borttaget ur koden).
 - Firebase-projektet `buzzy-197dc` är borttaget av användaren 2026-11-30 (G4; Google raderar det helt efter 30 dagar), liksom GitHub-miljöerna `firebase-pilot` och `firebase-inventory`. Firebase-koden och publiceringen finns i historiken före taggen `fore-g3`.
 - Den gemensamma CLOUDFLARE_API_TOKEN bantades av ägaren 2026-11-30 (Workers Scripts Edit, Account Settings Read, Memberships Read, User Details Read, Workers Routes Edit; den sista tas bort när trythis-infra tagit över adresserna). Buzzys publicering fungerar med den. `TRYTHIS_COUNTRY_BYPASS` saknas fortfarande i Buzzy; ägaren lägger in den (samma värde som i network-kit) om kontrollen efter publicering ska gå igenom.
 - Verktygsläge 2026-11-30: git-push och `gh` fungerar.
-- Verktygsläge 2026-12-20: agentens proxy släpper inte igenom WebSocket (svar 426), så en hel runda kan inte provas live på buzzy.trythis.one från molnsessionen; sidor och `/rooms` går att läsa. Att ta bort grenar på GitHub nekas av proxyn; de sammanslagna arbetsgrenarna `claude/run-470-468-469`, `claude/run-418-417`, `claude/run-469-tv`, `claude/run-a11y` och `claude/run-dark-web` ligger kvar och kan tas bort.
+- Verktygsläge 2026-12-20: agentens proxy släpper inte igenom WebSocket (svar 426), så en hel runda kan inte provas live på buzzy.trythis.one från molnsessionen; sidor och `/rooms` går att läsa. Att ta bort grenar på GitHub nekas av proxyn; de sammanslagna arbetsgrenarna `claude/run-470-468-469`, `claude/run-418-417`, `claude/run-469-tv`, `claude/run-a11y`, `claude/run-dark-web` och `claude/run-all-469-458-414` ligger kvar och kan tas bort.
 - Agentåtkomst 2026-12-13: trythis-infra har sparat agentvärdet för `buzzy.trythis.one` i molnmiljön Default (ägarens beslut). Proxyn lägger till rubriken; agenten sätter den aldrig själv och skriver aldrig ut den. Agenten nådde `/rooms` (network-kit 0.22.0) och startsidan med svar 200 samma dag och kan därmed kontrollera publiceringar. `buzzy-rooms.trythis.one` har inget agentvärde och behövs inte. GitHub-hemligheten `TRYTHIS_COUNTRY_BYPASS` är enligt trythis-infra inlagd av ägaren 2026-12-13; agenten kan inte se hemligheter, så det bekräftas först när nästa publicering ger ett riktigt besked i stället för en varning. Värdet skrivs aldrig ut.
 - Publik status kan läsas från GitHubs Actions-sida. Bekräfta både success och commit i körningen innan du rapporterar publicerat.
 

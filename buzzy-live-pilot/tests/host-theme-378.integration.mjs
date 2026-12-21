@@ -30,10 +30,10 @@ await test('Host theme follows the device, can be chosen per device and leaves p
   const order=await host.evaluate(()=>{const m=document.querySelector('.studio-modal');return m.querySelector('.viewer-settings-actions').compareDocumentPosition(m.querySelector('.viewer-settings-count'))&Node.DOCUMENT_POSITION_FOLLOWING;});
   assert.ok(order,'Count follows the buttons');
   await host.locator('.studio-modal .studio-close').click();await host.locator('.studio-modal').waitFor({state:'detached'});
-  // Appearance is the first Settings card; choosing Light sticks on this device, also after a reload.
+  // #469: Settings starts with the room and ends with End game; choosing Light sticks on this device, also after a reload.
   await host.locator('[data-nav="more"]').click();await idle(host);
   await host.locator('.settings-appearance-card').waitFor();
-  assert.equal(await host.evaluate(()=>{const a=document.querySelector('.settings-appearance-card');return a.parentElement.querySelector(':scope > .card')===a;}),true,'Appearance is the first Settings card');
+  assert.equal(await host.evaluate(()=>{const cards=[...document.querySelector('.settings-appearance-card').parentElement.querySelectorAll(':scope > .card')];return cards[0].classList.contains('settings-room-card')&&cards.at(-1).classList.contains('settings-end-card')&&cards.some(c=>c.classList.contains('settings-appearance-card'));}),true,'#469: Settings starts with the room and ends with End game; Appearance is in between');
   await host.locator('[data-action="host-theme:light"]').click();
   await host.waitForFunction(()=>document.documentElement.dataset.hostTheme==='light');assert.equal(await host.locator('[data-action="host-theme:light"][aria-pressed="true"]').count(),1);
   await host.reload();await ready(host);assert.equal(await host.evaluate(()=>document.documentElement.dataset.hostTheme),'light');

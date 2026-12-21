@@ -11,7 +11,7 @@ await test('Players cannot select or copy text; the host still can',async()=>{
   const pc=await h.browser.newContext({viewport:{width:1280,height:800}}),player=await pc.newPage();player.setDefaultTimeout(20000);
   await player.goto('http://127.0.0.1:5173');await player.locator('#room-code').fill(code);await player.locator('#player-name').fill('Ada');await player.locator('.join-button').click();await ready(player);
   const probe=async page=>page.evaluate(()=>{
-   const el=[...document.querySelectorAll('body *')].find(e=>e.children.length===0&&e.textContent.trim().length>3&&e.offsetParent&&!e.closest('input,textarea,script,style'));
+   const el=[...document.querySelectorAll('body *')].find(e=>e.children.length===0&&e.textContent.trim().length>3&&e.offsetParent&&!e.closest('input,textarea,script,style,button,.btn,[role=button],summary')); // buttons never select text (WEB.md point 6); ordinary text does
    const r=el.getBoundingClientRect();return {style:getComputedStyle(el).userSelect,x:r.left+2,y:r.top+r.height/2,w:r.width};
   });
   const p=await probe(player);assert.equal(p.style,'none');

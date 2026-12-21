@@ -238,3 +238,57 @@ test('Coming back under your own name as a new participant keeps the score; a co
   assert.equal(state(back).members[back.id].name, 'Ana');
   assert.equal(t.game.attempt.judgments[back.id].kind, 'correct');
 });
+
+test('Review fixes #458: the room closes when all have buzzed, checks host values and repeats nothing', async () => {
+  const {t, cmd, round} = await setup();
+  const ana = await t.join('Ana');
+  const bo = await t.join('Bo');
+  // Odd values from the host are refused and the room keeps working.
+  assert.equal((await cmd(t.owner, 'start', round({durationMs: 1e12}))).error, 'Invalid timer.');
+  assert.equal((await cmd(t.owner, 'start', round({correct: 1e9}))).error, 'Invalid points.');
+  assert.equal((await cmd(t.owner, 'start', round({mode: 'fastest'}))).error, 'Invalid mode.');
+  assert.equal((await cmd(t.owner, 'publish', {presentation: 'text'})).error, 'Invalid field.');
+  assert.equal((await cmd(t.owner, 'publish', {settingsPatch: {big: 'x'.repeat(70 * 1024)}})).error, 'Too large to save in the room.');
+  assert.equal((await cmd(t.owner, 'archive', {id: 'round-1', record: 'not a record'})).error, 'Invalid field.');
+  // The history grows over the room's storage limit: the next record is refused instead of breaking the room.
+  const answers = [];
+  for (let i = 0; i < 6; i++) answers.push((await cmd(t.owner, 'archive', {id: `round-${i}`, record: {big: 'x'.repeat(200 * 1024)}})).error ?? 'ok');
+  assert.ok(answers.includes('Too large to save in the room.'), JSON.stringify(answers));
+  // Timer limits: a buzz after the time is refused, and the room closes the round itself.
+  assert.equal((await cmd(t.owner, 'start', round({mode: 'timed', durationMs: 2000}))).ok, true);
+  assert.equal((await cmd(t.owner, 'expire', round())).error, 'Not expired.');
+  await t.advance(2100);
+  assert.equal(t.game.control.phase, 'closed', 'the room timer closes the round');
+  assert.equal((await cmd(ana, 'buzz', round())).error, 'The buzzers are not open.');
+  assert.equal((await cmd(t.owner, 'retry', round())).ok, true);
+  // When everyone who can buzz has buzzed, the room closes the buzzers (the host page no longer has to).
+  assert.equal((await cmd(t.owner, 'start', round({mode: 'timed', durationMs: 10000}))).ok, true);
+  await t.advance(100);assert.equal((await cmd(bo, 'buzz', round())).ok, true);
+  await t.advance(100);assert.equal((await cmd(ana, 'buzz', round())).ok, true);
+  assert.equal(t.game.control.phase, 'closed');
+  assert.deepEqual([t.game.attempt.hits[bo.id].i, t.game.attempt.hits[ana.id].i], [1, 2], 'buzz order follows the time of the buzz');
+  assert.equal((await cmd(ana, 'buzz', round())).ok, true, 'a repeated buzz after the close is answered and changes nothing');
+  // A removed player's ungraded buzz does not block Retry.
+  assert.equal((await cmd(t.owner, 'moderate', {playerId: ana.id, status: 'kicked'})).ok, true);
+  assert.equal((await cmd(t.owner, 'grade', round({playerId: bo.id, result: 'incorrect'}))).ok, true);
+  assert.equal((await cmd(t.owner, 'retry', round())).ok, true);
+  // An adjustment sent again after a lost answer is applied once, also after a later adjustment.
+  const first = {playerId: bo.id, delta: 3, name: 'Bo', commandId: 'adj-1'};
+  await t.send(t.owner, {t: 'cmd', rid: 'a1', action: 'adjust', ...first});
+  await t.send(t.owner, {t: 'cmd', rid: 'a2', action: 'adjust', playerId: bo.id, delta: 1, name: 'Bo', commandId: 'adj-2'});
+  await t.send(t.owner, {t: 'cmd', rid: 'a3', action: 'adjust', ...first});
+  assert.equal(t.game.scores[bo.id], 4);
+});
+
+test('A player whose connection drops in the middle of a question keeps the buzz when coming back (#458)', async () => {
+  const {t, cmd, round} = await setup();
+  const ana = await t.join('Ana');
+  await t.join('Bo');
+  assert.equal((await cmd(t.owner, 'start', round({mode: 'timed', durationMs: 10000}))).ok, true);
+  await t.advance(200);assert.equal((await cmd(ana, 'buzz', round())).ok, true);
+  await t.drop(ana);
+  const back = await t.join('Ana');
+  assert.ok(t.game.attempt.hits[back.id], 'the buzz moves to the returning player');
+  assert.equal(t.game.attempt.hits[ana.id], undefined);
+  assert.equal(t.game.control.phase, 'open');
+});

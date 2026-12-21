@@ -70,7 +70,8 @@ function memberStatus(g, id) {
 function pending(g) {
   const a = g.attempt;
   const hits = g.control.mode === 'first' ? (a.first ? [[a.first.uid, {i: 1}]] : []) : Object.entries(a.hits);
-  return hits.filter(([id]) => !a.judgments[id]).sort((x, y) => x[1].i - y[1].i);
+  // #458: a buzz from a player the host has removed no longer waits for a judgment.
+  return hits.filter(([id]) => !a.judgments[id] && !['kicked', 'banned'].includes(g.moderation[id])).sort((x, y) => x[1].i - y[1].i);
 }
 
 async function storedObject(room, key) { return (await room.stored(key)) || {}; }
@@ -82,11 +83,11 @@ function newAttempt(g, round) {
 
 function buzz(room, g, who, at) {
   const c = g.control, a = g.attempt;
+  if (a.hits[who.id] || a.first?.uid === who.id) return; // a repeated buzz is counted once, also after the buzzers closed
   if (c.phase !== 'open') fail('The buzzers are not open.');
   if (c.timer !== false && room.now() > c.startedAt + c.ms) fail('Time is up.');
   if (memberStatus(g, who.id) !== 'active') fail('You are not playing this question.');
   if (g.excluded.ids[who.id] && !c.allowRepeat) fail('You cannot buzz again on this question.');
-  if (a.hits[who.id] || a.first?.uid === who.id) return;
   // Fair order: when the buzz reached the room, less half the response time (at most 100 ms).
   const time = at - Math.min((who.rttMs ?? 0) / 2, MAX_BUZZ_CORRECTION_MS);
   if (c.mode === 'first') {
@@ -99,6 +100,9 @@ function buzz(room, g, who, at) {
   if (!Object.keys(a.judgments).length) {
     Object.entries(a.hits).sort((x, y) => x[1].at - y[1].at || x[1].i - y[1].i).forEach(([, hit], index) => { hit.i = index + 1; });
   }
+  // #458: when everyone who can buzz has buzzed, the room closes the buzzers (before, the host page did this).
+  const eligible = Object.keys(g.members).filter((id) => memberStatus(g, id) === 'active' && (!g.excluded.ids[id] || c.allowRepeat));
+  if (eligible.length && eligible.every((id) => a.hits[id])) g.control = {...c, phase: 'closed', closedAt: room.now(), version: c.version + 1};
 }
 
 function grade(room, g, x) {
@@ -118,8 +122,20 @@ function grade(room, g, x) {
   }
 }
 
+// #458: numbers from the host stay within sensible limits, so a large or odd value cannot break the room.
+const MAX_POINTS = 10000, MIN_MS = 1000, MAX_MS = 600000;
+const points = (v, fallback) => { const n = v ?? fallback; if (!Number.isFinite(n) || Math.abs(n) > MAX_POINTS) fail('Invalid points.'); return n; };
 function settingsFrom(x) {
-  return {mode: x.mode || 'timed', ms: x.durationMs || 10000, timer: x.timer !== false, correct: x.correct ?? 1, incorrect: x.incorrect ?? 0, allowNegative: x.allowNegative !== false, allowRepeat: x.allowRepeat === true};
+  const ms = x.durationMs || 10000;
+  if (!Number.isFinite(ms) || ms < MIN_MS || ms > MAX_MS) fail('Invalid timer.');
+  if (x.mode !== undefined && !['first', 'timed'].includes(x.mode)) fail('Invalid mode.');
+  return {mode: x.mode || 'timed', ms, timer: x.timer !== false, correct: points(x.correct, 1), incorrect: points(x.incorrect, 0), allowNegative: x.allowNegative !== false, allowRepeat: x.allowRepeat === true};
+}
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const sizeOf = (v) => JSON.stringify(v ?? null).length;
+/** room.store refuses values that are too large; that becomes a refusal instead of an error in the room. */
+async function store(room, key, value) {
+  try { await room.store(key, value); } catch { fail('Too large to save in the room.'); }
 }
 
 function control(room, g, x) {
@@ -150,7 +166,10 @@ function control(room, g, x) {
 
 async function publish(room, g, x) {
   const patch = {presentation: x.presentationPatch, settings: x.settingsPatch, ui: x.privatePatch};
+  for (const changes of Object.values(patch)) if (changes !== undefined && !isObject(changes)) fail('Invalid field.');
+  for (const v of [x.presentation, x.settings, x.privateUi]) if (v !== undefined && v !== null && !isObject(v)) fail('Invalid field.');
   for (const changes of Object.values(patch)) for (const key of Object.keys(changes || {})) if (!FIELD.test(key)) fail('Invalid field.');
+  if (sizeOf(x.presentation) + sizeOf(x.presentationPatch) + sizeOf(x.settings) + sizeOf(x.settingsPatch) > 64 * 1024) fail('Too large to save in the room.');
   if (x.presentation !== undefined) g.presentation = x.presentation;
   if (x.settings !== undefined) g.settings = x.settings;
   if (patch.presentation) g.presentation = {...(g.presentation || {}), ...patch.presentation};
@@ -159,13 +178,15 @@ async function publish(room, g, x) {
   if (patch.settings) g.settings = {...g.settings, ...patch.settings};
   if (x.privateUi !== undefined || patch.ui) {
     const ui = x.privateUi !== undefined ? x.privateUi : {...(await storedObject(room, 'ui')), ...patch.ui};
-    await room.store('ui', ui);
+    await store(room, 'ui', ui);
   }
 }
 
 async function adjust(room, g, x) {
   if (g.adjustments[x.playerId]?.id === x.commandId) return;
   if (!Number.isFinite(x.delta) || Math.abs(x.delta) > 10000) fail('Invalid adjustment.');
+  // #458: the same adjustment sent again (an answer lost on the way) is applied once, also after later adjustments.
+  if ((await storedObject(room, 'archive'))[`adjust-${x.commandId}`]) return;
   const before = g.scores[x.playerId];
   if (typeof before !== 'number') fail('Player not found.');
   const after = clamp(x.allowNegative, before, x.delta);
@@ -174,7 +195,7 @@ async function adjust(room, g, x) {
   g.adjustments[x.playerId] = {id: x.commandId, before, after, at: when};
   const archive = await storedObject(room, 'archive');
   archive[`adjust-${x.commandId}`] = {id: `adjust-${x.commandId}`, type: 'adjust', playerId: x.playerId, playerName: x.name || '', delta: after - before, requestedDelta: x.delta, before, after, when};
-  await room.store('archive', archive);
+  await store(room, 'archive', archive);
 }
 
 async function get(room, x) {
@@ -210,8 +231,9 @@ async function run(room, who, x) {
     case 'adjust': await adjust(room, g, x); break;
     case 'archive': {
       const archive = await storedObject(room, 'archive');
+      if (!isObject(x.record) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(x.id))) fail('Invalid field.');
       archive[String(x.id)] = x.record;
-      await room.store('archive', archive);
+      await store(room, 'archive', archive);
       return {changed: false};
     }
     case 'ready': {

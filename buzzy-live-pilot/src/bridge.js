@@ -172,10 +172,7 @@ function project(value){
  first=false;s.networkReady=true;document.documentElement.dataset.networkReady='true';api.render();
  const newBuzz=round.buzzes.at(-1);if(newBuzz){const key=`${c.r}:${c.a}:${newBuzz.playerId}:${newBuzz.order}`;if(key!==s.lastStampBuzzKey){s.lastStampBuzzKey=key;api.animateBuzzLogos(newBuzz.playerId);if(!isHost&&newBuzz.playerId===client.uid&&s.sounds)api.playSound('buzz');}}
  if(!isHost&&display)preparePlayer(display);
- if(isHost&&c.phase==='open'&&c.mode==='timed'){
-  const eligible=s.players.filter(p=>p.status==='active'&&(!s.excluded.includes(p.id)||s.allowRepeat));
-  if(eligible.length&&eligible.every(p=>round.buzzes.some(b=>b.playerId===p.id))&&stopKey!==`${c.r}_${c.a}`){stopKey=`${c.r}_${c.a}`;queueMicrotask(()=>operation(async()=>{await command('stop');}));}
- }
+ // #458: the room closes the buzzers itself when everyone has buzzed (rooms/rules.js).
  const me=s.players.find(p=>p.id===client.uid);
  message(offlineShown?'Disconnected — waiting to reconnect':!isHost&&['kicked','banned'].includes(me?.status)?(me.status==='banned'?'You are banned from this session.':'You have been removed. Return to the start page to rejoin.'):`Room ${code} · ${isHost?'Host':'Player'} · Connected`);
  afterRender();

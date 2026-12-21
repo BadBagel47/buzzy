@@ -302,8 +302,23 @@ function maybeExpire(){
  operation(async()=>{await command('expire');},{save:false});
 }
 function exitTitle(modal){return modal==='network-ended'?'Game ended':isHost?'End game and leave?':'Leave room?';}
+// #469 point 6: the game ends on the final standings. Players see the podium when the host shares the leaderboard,
+// otherwise only their own score.
+function finalStandings(){
+ if(isHost)return '';
+ const players=(s.players||[]).filter(p=>!['banned','kicked'].includes(p.status)).sort((a,b)=>b.score-a.score);
+ const me=players.find(p=>p.id===client?.uid);if(!players.length||!me)return '';
+ let rank=0,prev=null;const ranked=players.map((p,i)=>{if(p.score!==prev){rank=i+1;prev=p.score;}return {...p,rank};});
+ const mine=ranked.find(p=>p.id===me.id),unit=n=>Math.abs(n)===1?'pt':'pts',esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const ord=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
+ const own=`<p class="final-own">You finished <b>${ord(mine.rank)}</b> with ${mine.score}\u00A0${unit(mine.score)}</p>`;
+ if(!s.leaderboard)return `<div class="final-standings">${own.replace(/You finished <b>[^<]*<\/b> with/,'Your score:')}</div>`;
+ const top=ranked.slice(0,3),order=[top[1],top[0],top[2]].filter(Boolean);
+ const step=p=>`<li class="podium-step podium-${p.rank<=3?p.rank:3}${p.id===me.id?' is-me':''}"><span class="podium-rank">${p.rank}</span><span class="podium-name">${esc(p.name)}</span><span class="podium-score">${p.score}\u00A0${unit(p.score)}</span></li>`;
+ return `<div class="final-standings">${own}<ol class="podium" aria-label="Final standings">${order.map(step).join('')}</ol></div>`;
+}
 function exitDialog(modal){
- if(modal==='network-ended')return '<p class="muted" style="margin:10px 0 18px">The host has ended this game. This room is now closed.</p><button type="button" class="btn danger full" data-action="network-return-start">Back to start</button>';
+ if(modal==='network-ended')return `${finalStandings()}<p class="muted" style="margin:10px 0 18px">The host has ended this game. This room is now closed.</p><button type="button" class="btn danger full" data-action="network-return-start">Back to start</button>`;
  return `<p class="muted" style="margin:10px 0 18px">${isHost?'Leaving as host ends the game for everyone and deletes this room. Players will be told that the game has ended.':'You will leave this room and return to the start page. The game will continue for the other players.'}</p><p id="network-exit-status" class="muted sm" role="status" hidden></p><div class="grid2"><button type="button" class="btn" data-action="close-modal">Stay in room</button><button type="button" class="btn danger" data-action="network-confirm-exit">${isHost?'End game':'Leave room'}</button></div>`;
 }
 function syncExitControls(){

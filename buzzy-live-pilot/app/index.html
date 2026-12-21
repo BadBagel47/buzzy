@@ -65,7 +65,7 @@
       letter-spacing:.22em;text-indent:0;text-align:center;text-transform:uppercase;
       font-variant-numeric:tabular-nums;
     }
-    .room-code::placeholder{color:#6f88ad;letter-spacing:.22em;text-indent:.22em}
+    .room-code::placeholder{color:#93a9cc;letter-spacing:.22em;text-indent:.22em}
     input:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-color:var(--accent)}
     input[aria-invalid="true"]{border-color:var(--error)}
     .field-error{margin:9px 0 0;font-size:13px;line-height:1.45;color:var(--error)}
@@ -107,11 +107,20 @@
     @media(max-width:350px){body{padding-inline:16px}.join-card{padding:22px 20px}.brand{font-size:34px;margin-bottom:28px}h1{font-size:26px}.intro{font-size:14px}.label-row{gap:8px}}
     @media(max-height:620px){body{padding-block:22px}.brand{margin-bottom:24px}}
     @media(prefers-reduced-motion:reduce){input,.join-button{transition:none}.join-button:active{transform:none}}
-  </style>
+  
+/* #469 point 8: say what Buzzy is, and make hosting a real choice next to joining. */
+.pitch{margin:-6px auto 18px;max-width:30ch;text-align:center;font-size:16px;line-height:1.45;color:#c3cfe6;text-wrap:balance}
+.host-option{flex-direction:column;align-items:stretch;gap:12px;width:100%;max-width:420px;margin:18px auto 0}
+.host-or{display:flex;align-items:center;gap:10px;font-size:14px;color:#93a3c2}
+.host-or::before,.host-or::after{content:"";flex:1;height:1px;background:#2b3d63}
+.host-button{width:100%;min-height:52px;border:1.5px solid #4a5f8f;border-radius:14px;color:#eef2fb;font-size:16px;background:rgba(255,255,255,.02)}
+@media (hover:hover){.host-button:hover:not(:disabled){background:rgba(255,255,255,.06);border-color:#6f86b8}}
+</style>
 <style>.field-hint,.field-error,.noscript{font-size:14px}.landing{position:relative}.landing .brand{font-size:46px}body{padding-bottom:calc(max(24px,env(safe-area-inset-bottom)) + 16px)}@media(max-width:350px){.landing .brand{font-size:42px}}#entry-status{position:absolute;top:100%;left:0;width:100%;margin:8px 0 0;white-space:pre-line;text-wrap:balance}.join-button{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0}.join-button span{grid-column:2;transform:translate(1px,-1px)}.join-button svg{grid-column:3;justify-self:start;margin-left:12px}</style><style>body{position:relative}.privacy-link{position:absolute;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:32px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#8ea6c8;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(142,166,200,.45)}.privacy-link:hover{color:#b6ceff}#privacy-dialog{max-width:420px}#privacy-dialog p+p{margin-top:12px}#privacy-dialog b{color:var(--text);font-weight:700}#privacy-title:focus{outline:none}</style></head>
 <body>
   <main class="landing" aria-labelledby="page-title">
     <div class="brand" aria-label="Buzzy">bu<span>z</span>zy<span>.</span></div>
+    <p class="pitch">The quiz buzzer for game night. One host, everyone buzzes from their phone.</p>
 
     <section class="join-card" aria-labelledby="page-title">
       <h1 id="page-title">Join a game</h1>
@@ -137,7 +146,7 @@
       </form>
     </section>
 
-    <div class="host-option"><span>Here to host?</span><button class="host-button" id="host-entry" type="button">Host a game <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+    <div class="host-option"><span class="host-or">or</span><button class="host-button" id="host-entry" type="button">Host a new game <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
     <noscript><p class="noscript">Enable JavaScript to create or join a room.</p></noscript>
   <p id="entry-status" role="status" class="intro" hidden></p></main>
 

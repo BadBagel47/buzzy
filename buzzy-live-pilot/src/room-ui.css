@@ -447,3 +447,27 @@ html[data-network-role] .icon-inline { width:1em;height:1em;vertical-align:-.14e
 html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui .nav button:not(.active) { color:#40516d; }
 html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui :is(.queue-counter,.host-empty-message,.eyebrow) { color:#46566f; }
 html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui .settings-room-card .room-overview-metric .eyebrow { color:#46566f!important; }
+
+/* #469 point 6: final standings with a podium when the game ends. */
+html[data-network-role=player] .final-standings { display:grid;gap:14px;margin:6px 0 4px;text-align:center; }
+html[data-network-role=player] .final-own { margin:0;font-size:17px;color:#dbe5ff; }
+html[data-network-role=player] .final-own b { color:#6fe0bd; }
+html[data-network-role=player] .podium { list-style:none;margin:0;padding:0;display:flex;align-items:flex-end;justify-content:center;gap:8px;min-height:180px; }
+html[data-network-role=player] .podium-step { flex:1 1 0;max-width:110px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:10px 6px 12px;border-radius:14px 14px 4px 4px;font-weight:800;color:#0f1a2e;animation:podiumin .5s cubic-bezier(.22,.8,.2,1) both; }
+html[data-network-role=player] .podium-1 { height:170px;background:linear-gradient(#f2c94c,#d7a52a); }
+html[data-network-role=player] .podium-2 { height:132px;background:linear-gradient(#d5def0,#9fb0d1);animation-delay:.08s; }
+html[data-network-role=player] .podium-3 { height:104px;background:linear-gradient(#e6b48c,#c08353);animation-delay:.16s; }
+html[data-network-role=player] .podium-step.is-me { outline:3px solid #6fe0bd;outline-offset:3px; }
+html[data-network-role=player] .podium-rank { font-size:26px;line-height:1; }
+html[data-network-role=player] .podium-name { font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+html[data-network-role=player] .podium-score { font-size:13px;font-weight:700;opacity:.85;font-variant-numeric:tabular-nums; }
+@keyframes podiumin { from { transform:translateY(16px);opacity:0; } to { transform:none;opacity:1; } }
+@media (prefers-reduced-motion:reduce) { html[data-network-role=player] .podium-step { animation:none; } }
+
+/* #469: the player's waiting state shows who is in the room. */
+html[data-network-role=player] .player-waiting { display:grid;gap:6px;justify-items:center;text-align:center; }
+html[data-network-role=player] .player-waiting .player-waiting-title { margin:0;font-size:18px;font-weight:750;color:#f3f6ff; }
+html[data-network-role=player] .player-waiting-count { font-size:14px;color:#a9bbd6; }
+html[data-network-role=player] .player-waiting-chips { display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px; }
+html[data-network-role=player] .player-waiting-chips span { font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#172848;border:1px solid #2b3d63;color:#dbe5ff;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+html[data-network-role=player] .player-waiting-chips span.is-me { border-color:#6fe0bd;color:#fff; }

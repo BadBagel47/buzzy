@@ -1538,10 +1538,22 @@ function renderPlayer(){
  const banner=!decided?null:wonBy===p.id?['won','Correct!',`You were right · ${ptsText}`]:otherWon?['other',`${winner?.name||'Another player'} got it`,`Correct answer · ${ptsText}`]:fx&&fx.kind==='incorrect'?['wrong','Wrong answer',`${fx.points>0?'+':''}${fx.points}\u00A0${pointsUnit(fx.points)}`]:timeExpired&&timeoutIsDue?['timeout','Time is up','Nobody got it this time']:null;
  const bannerMarkup=banner?`<div class="round-result round-result--${banner[0]}" role="status"><strong>${safe(banner[1])}</strong><span>${safe(banner[2])}</span></div>`:'';
  const questionText=effectiveQuestionTextVisible()&&q.text;
- const content=`<div class="ph-question ${bannerMarkup?'has-result':''}"><div class="ph-question-inner">${bannerMarkup}${isJoining?`<div class="join-pending-question"><strong>${p.status==='queued'?'Joining is paused':'You have joined!'}</strong>${p.status==='queued'?'<span>You will automatically join when the next question begins.</span>':''}</div>`:['presented','open','locked','closed'].includes(state.phase)?`${bannerMarkup&&!questionText?'':`<p>${safe(questionText||'Listen to the host!')}</p>`}${q.image?imageWithFallback(q.image,'player'):''}`:`<p style="color:#a9bbd6">${state.phase==='preloaded'?'Question ready to reveal':'Waiting for the next question'}</p>`}</div></div>`;
+ const content=`<div class="ph-question ${bannerMarkup?'has-result':''}"><div class="ph-question-inner">${bannerMarkup}${isJoining?`<div class="join-pending-question"><strong>${p.status==='queued'?'Joining is paused':'You have joined!'}</strong>${p.status==='queued'?'<span>You will automatically join when the next question begins.</span>':''}</div>`:['presented','open','locked','closed'].includes(state.phase)?`${bannerMarkup&&!questionText?'':`<p>${safe(questionText||'Listen to the host!')}</p>`}${q.image?imageWithFallback(q.image,'player'):''}${state.phase==='presented'&&!q.image&&!questionText?playerRoomMarkup(p):''}`:playerWaitingMarkup(p)}</div></div>`;
  return `<div class="phonewrap"><div class="phone ${qInfoOpen?'qinfo-expanded':''}">${playerHeader}${questionHeader}${content}<button aria-label="${fx?'Points '+pointValue:special==='wait'?(isJoining&&p.status==='queued'?'Joining paused':'Wait for next question'):special==='turn'?'Your turn to answer':special==='timeout'?'Time is up':special==='over'?'Round over':buzzOpen?'Buzz now':buzzed?'Buzz registered':'Get ready'}" data-action="buzz:${p.id}" class="buzzbtn coin-buzzer ${buzzed?'buzzed':''} ${buzzOpen?'coin-can-buzz':''} ${stampPosition?'has-stamp':''}" aria-disabled="${!(buzzOpen&&!coinActive)}">${rotor}</button>${liveBuzzFeed(p)}${p.status==='banned'?'<div class="ph-footer">You have been banned from this session.</div>':''}${p.status==='queued'?'':broadcastLeaderboard(p)}${p.status==='queued'?'':buzzOrderOverlay(p)}</div></div>`;
 }
 
+// #469: while waiting, the player sees who is in the room instead of an empty card.
+function playerRoomMarkup(me){
+ const others=state.players.filter(x=>x.status==='active'),names=state.buzzOrderNames!==false;
+ const chips=names?`<div class="player-waiting-chips">${others.slice(0,8).map(x=>`<span class="${x.id===me.id?'is-me':''}">${safe(x.name)}</span>`).join('')}${others.length>8?`<span>+${others.length-8}</span>`:''}</div>`:'';
+ return `<div class="player-waiting player-room"><span class="player-waiting-count">${others.length}\u00A0${others.length===1?'player':'players'} in the room</span>${chips}</div>`;
+}
+function playerWaitingMarkup(me){
+ const others=state.players.filter(x=>x.status==='active'),names=state.buzzOrderNames!==false;
+ const title=state.phase==='preloaded'?'Question ready to reveal':'Waiting for the next question'; // the same words as the viewer (#376)
+ const chips=names?`<div class="player-waiting-chips">${others.slice(0,8).map(x=>`<span class="${x.id===me.id?'is-me':''}">${safe(x.name)}</span>`).join('')}${others.length>8?`<span>+${others.length-8}</span>`:''}</div>`:'';
+ return `<div class="player-waiting"><p class="player-waiting-title">${title}</p><span class="player-waiting-count">${others.length}\u00A0${others.length===1?'player':'players'} in the room</span>${chips}</div>`;
+}
 function trophyIcon(){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4H4v4c0 3 3 5 6 5M17 4h3v4c0 3-3 5-6 5"/><path d="M7 3h10v8a5 5 0 0 1-10 0V3Z"/></svg>`}
 
 

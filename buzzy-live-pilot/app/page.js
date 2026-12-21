@@ -1126,6 +1126,8 @@ function applyScorePolicy(before,requested){
 function retryBlocked(){return (eligibleForRetry().length===0)}
 function retryButtonLabel(){return retryBlocked()?'No eligible players to retry question':'Retry question'}
 // #469: the Play dock sits one card gap above the tab bar, whatever the bar's height.
+// WEB.md point 4: symbols in buttons are SVG icons that sit centred on the text.
+const ICON_CHECK='<svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',ICON_CROSS='<svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function watchNavHeight(nav){if(!nav||nav._heightWatched||!window.ResizeObserver)return;nav._heightWatched=true;new ResizeObserver(()=>{if(nav.isConnected)document.documentElement.style.setProperty('--host-nav-h',nav.getBoundingClientRect().height+'px');}).observe(nav);}
 // #437: after a keyboard choice, focus goes back to where the user was instead of to the page itself.
 function focusSoon(sel){if(document.documentElement.dataset.input==='pointer')return;setTimeout(()=>document.querySelector(sel)?.focus({preventScroll:true}),80);}
@@ -1160,7 +1162,7 @@ function renderPlay(){
  else {mainAction=!state.quickQuestion&&nextPreparedIndex(state.qIndex)===-1?'finish-set':'next-question';mainTitle=mainAction==='finish-set'?'Set complete':'Next question';mainKind='advance';}
  const live=['open','locked','closed'].includes(state.phase)&&!isPreparing;
  const phaseInfo=hostPhaseInfo(selectedBuzz,canScore);
- const judgeRow=canScore&&selectedBuzz?`<div class="play-judge">${actionButton('✕ Incorrect · '+(p?applyScorePolicy(p.score,state.incorrect)-p.score:state.incorrect),'incorrect','btn danger')}${actionButton('✓ Correct · +'+state.correct,'correct','btn primary')}</div>`:'';
+ const judgeRow=canScore&&selectedBuzz?`<div class="play-judge">${actionButton(ICON_CROSS+' Incorrect · '+(p?applyScorePolicy(p.score,state.incorrect)-p.score:state.incorrect),'incorrect','btn danger')}${actionButton(ICON_CHECK+' Correct · +'+state.correct,'correct','btn primary')}</div>`:'';
  const preparingDetails=isPreparing?`<span class="prepare-feedback"><span class="prepare-spinner" aria-hidden="true"></span><span>${preloadCount.ready}/${preloadCount.total} players ready</span></span>`:'';
  const primary=`<button class="btn primary full quickplay-main ${mainKind} ${judgeRow?'while-judging':''}" ${mainAction?`data-action="${mainAction}"`:'disabled'} aria-live="polite"><span class="primary-line">${preparingDetails}<span>${mainTitle}</span></span></button>`;
  const overridePrompt=canOverride?`<button class="preload-override" data-action="preload-anyway">Continue anyway · ${preloadCount.ready}/${preloadCount.total} ready</button>`:'';
@@ -1385,7 +1387,7 @@ function aiQueueAnswer(q){return q.answer?`<p class="library-card-preview librar
 function aiQueueMeta(q){return q.ai||q.topic||q.sources?.length?aiMetaSpans(q,{pill:false}):'';}
 
 function renderMore(){
- const room=`<div class="card gap12 settings-room-card"><div class="section-head"><div><h2>Room information</h2><p class="sm muted">The host can end this game and delete its room data.</p></div></div><div class="inner split room-overview-stats"><div class="room-overview-metric"><div class="eyebrow">${hostInfoLabel('Room code')}</div><div class="stat" style="letter-spacing:3px">${state.code}</div></div><div class="room-overview-metric" style="text-align:right"><div class="eyebrow">${hostInfoLabel('Room lifetime')}</div><div class="expire" id="expiry">14d</div></div></div><p class="muted sm">The room link allows players to join. Host permissions remain restricted.</p>${actionButton('Copy room link','copy-link','btn full')+actionButton('End game','end-room','btn full danger')}</div>`;
+ const room=`<div class="card gap12 settings-room-card"><div class="section-head"><div><h2>Room information</h2><p class="sm muted">Share the code or the link so players can join.</p></div></div><div class="inner split room-overview-stats"><div class="room-overview-metric"><div class="eyebrow">${hostInfoLabel('Room code')}</div><div class="stat" style="letter-spacing:3px">${state.code}</div></div><div class="room-overview-metric" style="text-align:right"><div class="eyebrow">${hostInfoLabel('Room lifetime')}</div><div class="expire" id="expiry">14d</div></div></div><p class="muted sm">The room link allows players to join. Host permissions remain restricted.</p>${actionButton('Copy room link','copy-link','btn full')}</div>`;
  const gameBuzz=`<div class="settings-inline"><label class="label" for="default-mode">Default buzzer mode</label><select class="field" id="default-mode" data-select="defaultMode"><option value="first" ${state.defaultMode==='first'?'selected':''}>First Buzz</option><option value="timed" ${state.defaultMode==='timed'?'selected':''}>Timed Buzz</option></select></div>
  ${toggleRow('Use buzz timer by default','roomTimer','Use a countdown while players can buzz. Applies to new questions.')}
  ${roomDurationSelect()}`;
@@ -1412,7 +1414,8 @@ function renderMore(){
  };
  const section=(id,title,contents)=>`<details class="setting-section ${state.settingsOpen[id]?'':'is-collapsed'}" ${state.settingsOpen[id]?'open':''} data-settings-section="${id}"><summary data-action="toggle-settings-section:${id}" aria-expanded="${!!state.settingsOpen[id]}" aria-controls="setting-content-${id}"><span class="setting-svg-icon" aria-hidden="true">${sectionIcons[id]}</span><span class="setting-title">${title}</span><svg class="setting-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><div class="setting-section-collapse" id="setting-content-${id}"><div class="setting-section-body">${contents}</div></div></details>`;
  const grouped=`<div class="card settings-main-card gap12"><div class="section-head" style="margin:0"><div><h2>Room settings</h2><p class="sm muted">Manage room rules, player display, sounds and question defaults. New question defaults do not change an active question.</p></div></div>${section('game','Game and room',game)}${section('display','Display',display)}${section('effects','Sounds and effects',effects)}</div>`;
- return `<div class="stack">${appearanceCard()}${aiSettingsCard()}${room}${grouped}<div class="card gap12 session-history-card"><h2>Session and history</h2><p class="muted sm">Review completed rounds and scoring events.</p>${actionButton('View game history','history','btn full')}</div></div>`;
+ // #469 point 7: the room first, then the game, the screen and AI, and ending the game last.
+ return `<div class="stack">${room}${grouped}${appearanceCard()}${aiSettingsCard()}<div class="card gap12 session-history-card"><h2>Game history</h2><p class="muted sm">Review completed rounds and scoring events.</p>${actionButton('View game history','history','btn full')}</div><div class="card gap12 settings-end-card"><h2>End game</h2><p class="muted sm">Ends the game for everyone and deletes this room. Players are told the game has ended.</p>${actionButton('End game','end-room','btn full danger')}</div></div>`;
 }
 
 // v7.22 #235–237: change only the affected controls. Other accordions and chevrons remain mounted.
@@ -1452,7 +1455,7 @@ function toggleRow(label,key,help,{disabled=false,dependent=false}={}){
 }
 function playerScoreMarkup(p){
  const fx=state.playerEffects[p.id];
- if(!fx||fx.before===fx.after||!animationsEnabled())return `${p.score} ${pointsUnit(p.score)}`;
+ if(!fx||fx.before===fx.after||!animationsEnabled())return `${p.score}\u00A0${pointsUnit(p.score)}`;
  const key=`${p.id}:${fx.token}`;
  const visiblePlayer=state.preview&&state.viewAs===p.id;
  const animate=!state.scoreRollSeen.has(key) && (visiblePlayer);
@@ -1467,8 +1470,8 @@ function playerScoreMarkup(p){
 function playerRoundSummary(){
  const format=n=>`${n>0?'+':''}${n<0?String(n).replace('-', '−'):n}`;
  if(!state.showQuestionPoints)return '';
- const correct=`<span class="round-meta-correct" aria-label="Correct ${format(state.correct)} points"><span aria-hidden="true">✓</span> ${format(state.correct)} ${pointsUnit(state.correct)}</span>`;
- const incorrect=state.incorrect!==0?`<span class="round-meta-incorrect" aria-label="Incorrect ${format(state.incorrect)} points"><span aria-hidden="true">✕</span> ${format(state.incorrect)} ${pointsUnit(state.incorrect)}</span>`:'';
+ const correct=`<span class="round-meta-correct" aria-label="Correct ${format(state.correct)} points"><span aria-hidden="true">✓</span> ${format(state.correct)}\u00A0${pointsUnit(state.correct)}</span>`;
+ const incorrect=state.incorrect!==0?`<span class="round-meta-incorrect" aria-label="Incorrect ${format(state.incorrect)} points"><span aria-hidden="true">✕</span> ${format(state.incorrect)}\u00A0${pointsUnit(state.incorrect)}</span>`:'';
  return `<span class="round-meta-divider" aria-hidden="true">·</span>${correct}${incorrect?`<span class="round-meta-divider" aria-hidden="true">·</span>${incorrect}`:''}`;
 }
 
@@ -1531,8 +1534,8 @@ function renderPlayer(){
  const qInfoOpen=p.status==='queued'?false:((state.playerQuestionInfoChoice[p.id]??state.showQuestionInfoDefault));
  const questionArrow=`<span class="player-person-divider qinfo-separator" aria-hidden="true">·</span><span class="qinfo-toggle-wrap"><button type="button" class="qinfo-toggle" data-action="toggle-question-info" aria-label="${qInfoOpen?'Hide':'Show'} question information" aria-expanded="${qInfoOpen}" aria-controls="player-q-details" title="${qInfoOpen?'Hide':'Show'} question information"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></span>`;
  const questionHeader=`<div class="player-session-info"><div class="player-person-row"><span class="player-person-name" title="${safe(p.name)}">${safe(p.name)}</span>${state.ownScore?`<span class="player-person-divider" aria-hidden="true">·</span><span class="player-person-score">${playerScoreMarkup(p)}</span>`:''}${p.status==='queued'?'':questionArrow}</div><div class="player-round-reveal" id="player-q-details" ${!qInfoOpen?'aria-hidden="true"':''}><div class="player-round-line"><span class="player-round-heading" aria-label="Question ${state.countQuestion}: ${state.mode==='first'?'First Buzz':'Timed Buzz'}"><span>Q${state.countQuestion}:</span><span class="player-mode-icon player-mode-icon--${state.mode}">${modeIcon(state.mode)}</span><span>${state.mode==='first'?'FIRST BUZZ':'TIMED BUZZ'}</span></span>${state.timer?`<span class="player-question-timer">${state.seconds}s</span>`:''}${playerRoundSummary()}</div></div></div>`;
- const winner=wonBy?state.players.find(x=>x.id===wonBy):null,wonPts=res?.points??0,ptsText=`${wonPts>0?'+':''}${wonPts} ${pointsUnit(wonPts)}`;
- const banner=!decided?null:wonBy===p.id?['won','Correct!',`You were right · ${ptsText}`]:otherWon?['other',`${winner?.name||'Another player'} got it`,`Correct answer · ${ptsText}`]:fx&&fx.kind==='incorrect'?['wrong','Wrong answer',`${fx.points>0?'+':''}${fx.points} ${pointsUnit(fx.points)}`]:timeExpired&&timeoutIsDue?['timeout','Time is up','Nobody got it this time']:null;
+ const winner=wonBy?state.players.find(x=>x.id===wonBy):null,wonPts=res?.points??0,ptsText=`${wonPts>0?'+':''}${wonPts}\u00A0${pointsUnit(wonPts)}`;
+ const banner=!decided?null:wonBy===p.id?['won','Correct!',`You were right · ${ptsText}`]:otherWon?['other',`${winner?.name||'Another player'} got it`,`Correct answer · ${ptsText}`]:fx&&fx.kind==='incorrect'?['wrong','Wrong answer',`${fx.points>0?'+':''}${fx.points}\u00A0${pointsUnit(fx.points)}`]:timeExpired&&timeoutIsDue?['timeout','Time is up','Nobody got it this time']:null;
  const bannerMarkup=banner?`<div class="round-result round-result--${banner[0]}" role="status"><strong>${safe(banner[1])}</strong><span>${safe(banner[2])}</span></div>`:'';
  const questionText=effectiveQuestionTextVisible()&&q.text;
  const content=`<div class="ph-question ${bannerMarkup?'has-result':''}"><div class="ph-question-inner">${bannerMarkup}${isJoining?`<div class="join-pending-question"><strong>${p.status==='queued'?'Joining is paused':'You have joined!'}</strong>${p.status==='queued'?'<span>You will automatically join when the next question begins.</span>':''}</div>`:['presented','open','locked','closed'].includes(state.phase)?`${bannerMarkup&&!questionText?'':`<p>${safe(questionText||'Listen to the host!')}</p>`}${q.image?imageWithFallback(q.image,'player'):''}`:`<p style="color:#a9bbd6">${state.phase==='preloaded'?'Question ready to reveal':'Waiting for the next question'}</p>`}</div></div>`;

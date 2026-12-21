@@ -274,7 +274,7 @@ html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui .card.setti
 /* #383: the connected-screens line sits under the viewer buttons. */
 .viewer-settings .viewer-settings-count { margin:10px 0 0; }
 /* #378: no light flash before the dark theme is applied when the device prefers dark. */
-@media (prefers-color-scheme:dark) { html[data-network-role=host]:not([data-host-theme=light]) body { background:#131a23; } }
+@media (prefers-color-scheme:dark) { html[data-network-role=host]:not([data-host-theme=light]) body { background:#0c1830; } }
 /* #392: a slightly larger logo in the player header. */
 html[data-network-role=player] .theme-a .phone .ph-title { font-size:27px; }
 /* #393/#394: one size and one line box for the whole question line, so no part sits higher or lower at any zoom. */
@@ -429,3 +429,21 @@ html[data-network-role=host] :is(.mini-close,.lb-close) { min-width:44px;min-hei
  html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .phone .ph-question { min-height:0;max-height:26vh;margin-top:6px; }
  html[data-network-role=player] body.buzzy-design-lab.theme-a.studio-ui .phone .player-buzzer-space { flex:1 0 110px;min-height:110px;padding:6px 0; }
 }
+
+/* WEB.md basics (adaptation plan point 1.1, 2026-12-20): no tap flash, a pressed state, buttons that do not select text,
+   16 px form text so iPhone does not zoom, digits of equal width, long words that wrap, and no motion when it is turned off. */
+html[data-network-role] { -webkit-tap-highlight-color:transparent; }
+html[data-network-role] :focus:not(:focus-visible) { outline:none; }
+html[data-network-role] :is(button,[role=button],.btn,summary) { -webkit-user-select:none;user-select:none;-webkit-touch-callout:none; }
+html[data-network-role] :is(button,.btn):not(.coin-buzzer):not(:disabled):active { filter:brightness(.93); }
+html[data-network-role] :is(input,select,textarea) { font-size:max(16px,1em)!important; }
+html[data-network-role] body { overflow-wrap:break-word; }
+html[data-network-role] :is(.time,.quickplay-clock,.buzz-face-clock,.order-time,.stat,.player-person-score,.won-points,.buzz-count,.lb-pts) { font-variant-numeric:tabular-nums; }
+html[data-network-role] .icon-inline { width:1em;height:1em;vertical-align:-.14em;flex:none; }
+@media (prefers-reduced-motion:reduce) {
+ html[data-network-role] *,html[data-network-role] *::before,html[data-network-role] *::after { animation-iteration-count:1!important;scroll-behavior:auto!important; }
+}
+/* #436/#463: remaining light-theme text under 4.5:1 found by a contrast scan. */
+html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui .nav button:not(.active) { color:#40516d; }
+html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui :is(.queue-counter,.host-empty-message,.eyebrow) { color:#46566f; }
+html[data-network-role=host] body.buzzy-design-lab.theme-a.studio-ui .settings-room-card .room-overview-metric .eyebrow { color:#46566f!important; }

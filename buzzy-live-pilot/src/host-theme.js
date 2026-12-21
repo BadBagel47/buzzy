@@ -14,13 +14,15 @@ function toRgb(h,s,l){if(!s){const v=Math.round(l*255);return [v,v,v];}const q=l
 export function mapColor(r,g,b,kind){
  let [h,s,l]=toHsl(r,g,b);
  if(kind==='text'){
-  if(s>.35&&l>=.28&&l<.72){l=Math.max(.72,l+.25);s=Math.min(s,.75);} // coloured text and icons become light tints
+  if(s>.35&&l>=.28&&l<.72){l=Math.max(.79,l+.3);s=Math.min(s,.75);} // coloured text and icons become light tints
   else if(l<.5){l=clamp(.93-l*.45);s=Math.min(s,.3);}
  }else if(l>=.6){
   // Light surfaces become dim slate. Whiter (more raised) surfaces stay slightly lighter.
   l=kind==='border'?.4+(l-.75)*.3:l>=.93?.25+(l-.93)*.5:.105+(l-.75)*.3;s=Math.min(s,.28); // #386 level A: darker page and cards
   // #384: near-white raised surfaces (buttons, chips) stay clearly lighter than cards, as in the light theme.
   if(s<.06){h=.59;s=.2;}
+  // #463: the dark host theme uses the players' navy instead of a neutral slate.
+  h=.615;s=kind==='border'?Math.max(s,.3):Math.max(s,.4);
   if(kind==='bg'&&l<.09)l=.09;
  }else if(kind==='bg'&&s>.45&&l>.4){s*=.78;l*=.86;} // large accent fills glare less
  return toRgb(h,s,l);
@@ -87,19 +89,19 @@ function convertRules(rules){
 // Hand-tuned details on top of the derived palette.
 const extras=`
 ${DARK}{color-scheme:dark}
-${DARK} body{background:#131a23}
+${DARK} body{background:#0c1830}
 ${DARK} body.theme-a.lab-host-view .btn.danger:not(.primary){background:transparent!important;color:#f2a2ad!important;border-color:#8f4a55!important}
 ${DARK} body.theme-a.lab-host-view .btn.danger:not(.primary):hover{background:rgba(242,162,173,.08)!important}
 ${DARK} body.theme-a.lab-host-view .btn.green,${DARK} body.theme-a.lab-host-view .quickplay-main.green{filter:saturate(.82) brightness(.9)}
 ${DARK} body.theme-a.lab-host-view img{opacity:.92}
 ${DARK} body.theme-a.lab-host-view :is(.ai-error,.ai-rejected-list p){color:#f2a2ad}
 ${DARK} body.theme-a input.toggle::after{background:#f4f7fb!important;box-shadow:0 1px 3px rgba(0,0,0,.45)!important}
-${DARK} body.theme-a input.toggle:not(:checked){background:#3a4857!important;border-color:#66788f!important}
-${DARK} body.theme-a :is(input.field,textarea.field,select.field,.field){background-color:#141b25!important;border-color:#5a6d85!important;color:#e6edf5!important}
-${DARK} body.theme-a .field::placeholder{color:#8c9bb0!important;opacity:1}
+${DARK} body.theme-a input.toggle:not(:checked){background:#2a3b5f!important;border-color:#6a80ad!important}
+${DARK} body.theme-a :is(input.field,textarea.field,select.field,.field){background-color:#0b1428!important;border-color:#4d618e!important;color:#e6edf5!important}
+${DARK} body.theme-a .field::placeholder{color:#93a3c2!important;opacity:1}
 ${DARK} body.theme-a.lab-host-view :is(.ai-note,.ai-notice,.ai-demo-banner b){color:#e8c36b}
 ${DARK} body.theme-a.lab-host-view :is(.ai-hint svg,.ai-dot.done,.host-answer b){color:#7fd8ad}
-${DARK} body.theme-a.lab-host-view :is(.card,.questions-section-card,.studio-modal,.round-overview-sheet){border-color:#2f3f53}
+${DARK} body.theme-a.lab-host-view :is(.card,.questions-section-card,.studio-modal,.round-overview-sheet){border-color:#2b3d63}
 `;
 export function installHostTheme({onChange}={}){
  const root=document.documentElement,media=matchMedia('(prefers-color-scheme: dark)');

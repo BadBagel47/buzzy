@@ -34,7 +34,7 @@ await test('Accessibility basics for host, players and the viewer',async()=>{
   await host.waitForFunction(()=>window.BuzzyView.state.phase==='closed',{},{timeout:20000});await ready(host);
   await host.locator('.play-judge [data-action="correct"]').click();
   await player.waitForFunction(()=>/^Correct!\. You were right/.test(document.getElementById('live-announcer')?.textContent||''));
-  assert.match(await live(player),/\+1 pt/);
+  assert.match(await live(player),/\+1\spt/);
   // Words: the source switch and the editor use one style.
   assert.match(await host.locator('[data-action="set-play-mode:prepared"]').textContent(),/Prepared questions/);
   assert.deepEqual(h.pageErrors,[]);

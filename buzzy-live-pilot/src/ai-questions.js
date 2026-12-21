@@ -105,11 +105,16 @@ function describeError(error){
  return `Claude returned an error (${status}).`;
 }
 
+// #414: what a run cost, estimated from Claude Opus 5.5 prices (USD per million tokens) and $10 per 1,000 web searches.
+const PRICE={input:4,cacheRead:.2,cacheWrite:5,output:20,search:.01};
+function emptyUsage(withSteps=true){return {input:0,cacheRead:0,cacheWrite:0,output:0,searches:0,...(withSteps?{steps:{}}:{})};}
+export function estimateCost(u){return ((u.input*PRICE.input+u.cacheRead*PRICE.cacheRead+u.cacheWrite*PRICE.cacheWrite+u.output*PRICE.output)/1e6)+u.searches*PRICE.search;}
+const dollars=u=>'$'+estimateCost(u).toFixed(3);
 export function installAiQuestions({state,render,save,existingQuestions,defaults}){
  const ai=state.ai={key:store.get(KEY_STORAGE)?'saved':'none',keyHint:keyHint(store.get(KEY_STORAGE)),keyError:'',keyInput:'',
   mode:'topic',topic:'',count:10,difficulty:'mixed',period:'any',language:defaultLanguage(),
   rows:[{topic:'',count:3,difficulty:'mixed',period:'any'},{topic:'',count:3,difficulty:'mixed',period:'any'}],mixName:'',mixes:loadMixes(),shuffle:true,
-  phase:'form',step:0,checked:0,toCheck:0,drafts:[],rejected:[],rejectedOpen:false,error:'',demo:false,notice:'',usage:{input:0,output:0,searches:0},label:''};
+  phase:'form',step:0,checked:0,toCheck:0,drafts:[],rejected:[],rejectedOpen:false,error:'',demo:false,notice:'',usage:emptyUsage(),label:''};
  let controller=null;
  function loadMixes(){try{const list=JSON.parse(store.get(MIX_STORAGE)||'[]');return Array.isArray(list)?list.filter(m=>m&&typeof m.name==='string'&&Array.isArray(m.rows)).slice(0,20):[];}catch{return [];}}
  function saveMixes(){store.set(MIX_STORAGE,JSON.stringify(ai.mixes));}
@@ -117,20 +122,29 @@ export function installAiQuestions({state,render,save,existingQuestions,defaults
   if(ai.mode==='topic')return ai.topic.trim()?[{topic:ai.topic.trim(),count:ai.count,difficulty:ai.difficulty,period:ai.period}]:[];
   return ai.rows.map(r=>({topic:String(r.topic||'').trim(),count:Math.max(0,Math.min(20,Math.round(Number(r.count)||0))),difficulty:levels.includes(r.difficulty)?r.difficulty:'mixed',period:periodKeys.includes(r.period)?r.period:'any'})).filter(r=>r.topic&&r.count>0);
  }
- function addUsage(usage){if(!usage)return;ai.usage.input+=(usage.input_tokens||0)+(usage.cache_read_input_tokens||0)+(usage.cache_creation_input_tokens||0);ai.usage.output+=usage.output_tokens||0;ai.usage.searches+=usage.server_tool_use?.web_search_requests||0;}
+ // #414: tokens are counted per step (write, check), with cached input apart, so the cost of each step can be followed.
+ function addUsage(usage,step){
+  if(!usage)return;
+  const add=(u)=>{u.input+=usage.input_tokens||0;u.cacheRead+=usage.cache_read_input_tokens||0;u.cacheWrite+=usage.cache_creation_input_tokens||0;u.output+=usage.output_tokens||0;u.searches+=usage.server_tool_use?.web_search_requests||0;};
+  add(ai.usage);ai.usage.steps[step]??=emptyUsage(false);add(ai.usage.steps[step]);ai.usage.cost=estimateCost(ai.usage);
+  console.info(`[AI questions] ${step}: about ${dollars(ai.usage.steps[step])} so far, total about ${dollars(ai.usage)}`);
+ }
  // One request with web search and a strict submit tool; resumes paused server-tool turns.
- async function call(client,{system,prompt,tool,maxSearches}){
+ async function call(client,{system,prompt,tool,maxSearches,step}){
   let messages=[{role:'user',content:prompt}];
   for(let round=0;round<5;round++){
    if(controller.signal.aborted)throw new AiError('Cancelled.','cancelled');
+   // #414: the instructions and tools are the same for every request of a step, and each resumed turn repeats the
+   // conversation so far (with its search results): both are read from the prompt cache instead of at full price.
    const response=await client.beta.messages.create({
     model:AI_MODEL,max_tokens:16000,
     betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
     output_config:{effort:'high'},
-    system,tools:[{type:'web_search_20260209',name:'web_search',max_uses:maxSearches},tool],tool_choice:{type:'auto'},
+    cache_control:{type:'ephemeral'},
+    system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],tools:[{type:'web_search_20260209',name:'web_search',max_uses:maxSearches},tool],tool_choice:{type:'auto'},
     messages,
    },{signal:controller.signal});
-   addUsage(response.usage);
+   addUsage(response.usage,step);
    if(response.stop_reason==='refusal')throw new AiError('Claude declined this request. Try another topic.','refusal');
    const submitted=response.content.find(block=>block.type==='tool_use'&&block.name===tool.name);
    if(submitted){const input=typeof submitted.input==='string'?JSON.parse(submitted.input):submitted.input;return input;}
@@ -157,7 +171,7 @@ export function installAiQuestions({state,render,save,existingQuestions,defaults
   ai.step=1;render();
   const used=[...existingQuestions(),...ai.drafts.map(d=>d.question),...ai.rejected.map(d=>d.question)];
   const written=demo?await demo.demoWrite(items,total,ai.language,new Set(used.map(q=>String(q).toLowerCase())),controller.signal)
-   :await call(client,{system:generateSystem,prompt:generationPrompt(items,total),tool:generateTool,maxSearches:Math.min(12,Math.max(4,Math.ceil(total/2)))});
+   :await call(client,{system:generateSystem,prompt:generationPrompt(items,total),tool:generateTool,step:'write',maxSearches:Math.min(12,Math.max(4,Math.ceil(total/2)))});
   if(demo&&items.some(i=>i.period&&i.period!=='any'))ai.notice='Demo: the sample questions are not sorted by period, and there is no news in the demo. With your own key, Claude picks questions from the chosen period.';
   else if(demo?.demoTopics&&written.general)ai.notice=`Demo: sample questions exist only for ${demo.demoTopics.join(', ')}, so this is a general mix.`;
   const known=new Set(used.map(normalize));
@@ -170,16 +184,23 @@ export function installAiQuestions({state,render,save,existingQuestions,defaults
     question:question.slice(0,400),answer:answer.slice(0,160),accepted:(Array.isArray(q.accepted_answers)?q.accepted_answers:[]).map(String).filter(Boolean).slice(0,6),explanation:String(q.explanation||'').slice(0,300),sources:cleanSources(q.sources),...(demo?{demoVerdict:q.verdict,demoReason:q.reason}:{})});
   }
   if(!drafts.length)throw new AiError('Claude did not return any usable questions. Try again or change the topic.');
-  ai.step=2;ai.checked=0;ai.toCheck=drafts.length;render();
-  const verdicts=new Map();
-  for(let start=0;start<drafts.length;start+=4){
-   const batch=drafts.slice(start,start+4);
-   const result=demo?{verdicts:await demo.demoVerify(batch,controller.signal)}:await call(client,{system:verifySystem,tool:verifyTool,maxSearches:Math.min(12,batch.length*3),prompt:`Today's date is ${isoDay(new Date())}.\nCheck these quiz questions:\n${JSON.stringify(batch.map(d=>({id:d.id,question:d.question,answer:d.answer,accepted_answers:d.accepted})),null,1)}`});
+  // #414: the questions asked for are checked first; a spare is checked only when one of them failed.
+  ai.step=2;ai.checked=0;ai.toCheck=demo?drafts.length:Math.min(drafts.length,requested);render();
+  const verdicts=new Map(),passed=()=>[...verdicts.values()].filter(v=>v.verdict&&v.verdict!=='rejected'&&independentHosts(v.sources)>=2).length;
+  let checkedUntil=0;
+  for(let start=0;start<drafts.length;){
+   // The demo costs nothing and shows the whole check, rejected examples included, so it checks every draft.
+   const need=requested-passed();if(need<=0&&!demo)break;
+   const size=demo?4:start<requested?Math.min(4,requested-start):Math.min(4,need);
+   const batch=drafts.slice(start,start+size);
+   if(start>=requested&&!demo)ai.toCheck=Math.min(drafts.length,ai.toCheck+batch.length);
+   const result=demo?{verdicts:await demo.demoVerify(batch,controller.signal)}:await call(client,{system:verifySystem,tool:verifyTool,step:'check',maxSearches:Math.min(12,batch.length*3),prompt:`Today's date is ${isoDay(new Date())}.\nCheck these quiz questions:\n${JSON.stringify(batch.map(d=>({id:d.id,question:d.question,answer:d.answer,accepted_answers:d.accepted})),null,1)}`});
    for(const v of Array.isArray(result?.verdicts)?result.verdicts:[])verdicts.set(String(v.id),v);
-   ai.checked=Math.min(drafts.length,start+batch.length);render();
+   start+=batch.length;checkedUntil=start;
+   ai.checked=Math.min(drafts.length,start);render();
   }
   const kept=[],rejected=[];
-  for(const d of drafts){
+  for(const d of drafts.slice(0,checkedUntil)){
    const v=verdicts.get(d.id);let status=v?.verdict,reason=String(v?.reason||'').slice(0,240);
    const sources=cleanSources([...(v?.sources||[]),...d.sources]).filter((s,i,all)=>all.findIndex(o=>o.url===s.url)===i);
    if(!v){status='rejected';reason='Not checked.';}
@@ -203,7 +224,7 @@ export function installAiQuestions({state,render,save,existingQuestions,defaults
   if(!items.length){ai.error=ai.mode==='topic'?'Enter a topic.':'Add at least one topic with a number of questions.';render();return;}
   if(ai.key!=='saved'&&!ai.demo){ai.error='Add your Anthropic API key in Settings → AI questions first.';render();return;}
   controller=new AbortController();
-  if(!append){ai.drafts=[];ai.rejected=[];ai.usage={input:0,output:0,searches:0};ai.notice='';}
+  if(!append){ai.drafts=[];ai.rejected=[];ai.usage=emptyUsage();ai.notice='';}
   ai.label=ai.mode==='mix'?(ai.mixName.trim()||'Mix'):items[0].topic;
   ai.phase='running';ai.error='';ai.step=1;ai.checked=0;ai.toCheck=0;render();
   try{

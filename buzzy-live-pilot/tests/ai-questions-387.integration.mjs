@@ -64,6 +64,11 @@ await test('AI questions: key in this browser only, two-step check, review, queu
   assert.ok(calls[0].tools.some(t=>t.type==='web_search_20260209'));assert.match(calls[0].messages[0].content,/in Swedish/);
   assert.match(calls[0].messages[0].content,/only about things from the 1980s \(1980–1989\)/);assert.match(calls[0].messages[0].content,/Today's date is \d{4}-\d{2}-\d{2}/);
   assert.ok(calls.length>=3,'One write call and at least two fact-check batches');
+  // #414: every request asks for prompt caching of its instructions and of the conversation so far.
+  assert.ok(calls.every(p=>p.cache_control?.type==='ephemeral'&&Array.isArray(p.system)&&p.system[0].cache_control?.type==='ephemeral'),'prompt caching is requested');
+  // #414: the five questions asked for are checked first; a spare is checked only for the ones that failed.
+  const checked=calls.slice(1).filter(p=>p.tools.some(t=>t.name==='submit_verdicts')).flatMap(p=>JSON.parse(p.messages[0].content.slice(p.messages[0].content.indexOf('['))).map(i=>i.question));
+  assert.ok(checked.slice(0,5).every(q=>!/longest river in Sweden/.test(q)),'the spare is not among the first five checked');
   assert.ok(calls.slice(1).every(p=>!/passes four capitals/.test(p.messages[0].content)),'The checker does not see the writer explanation');
   // Review: verified preselected, time-sensitive with year unselected, one-source and wrong ones rejected, duplicates skipped.
   const review=await host.evaluate(()=>BuzzyView.state.ai.drafts.map(d=>[d.question.slice(0,24),d.status,d.selected]));

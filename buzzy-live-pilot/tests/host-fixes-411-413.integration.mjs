@@ -54,7 +54,8 @@ await test('Switches stay themselves after Settings, AI questions top up, and th
   assert.equal(writes.length,2,'One extra write for the missing questions');
   assert.match(writes[0].messages[0].content,/Write 7 quiz questions/);assert.match(writes[1].messages[0].content,/Write 6 quiz questions/);
   assert.match(writes[1].messages[0].content,/Science question number 1\?/,'The extra write knows the first question');
-  assert.match(writes[0].system,/Always submit exactly the number of questions/);assert.match(writes[0].system,/only when you are unsure/);
+  const systemText=[].concat(writes[0].system).map(b=>typeof b==='string'?b:b.text).join('\n'); // #414: the instructions are a cached block
+  assert.match(systemText,/Always submit exactly the number of questions/);assert.match(systemText,/only when you are unsure/);
   assert.equal(writes[0].tools.find(t=>t.type==='web_search_20260209').max_uses,4);
   const checks=calls.filter(p=>p.tools.some(t=>t.name==='submit_verdicts'));
   assert.ok(checks.every(p=>p.tools.find(t=>t.type==='web_search_20260209').max_uses<=12));

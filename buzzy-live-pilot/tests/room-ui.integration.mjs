@@ -15,7 +15,7 @@ async function fieldPixels(page,focused){
   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);const {data}=ctx.getImageData(0,0,img.width,img.height);
   const dots=[],caret=[];for(let y=16;y<img.height-16;y++)for(let x=8;x<img.width-8;x++){
    const i=(y*img.width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
-   if(Math.abs(r-111)<5&&Math.abs(g-136)<5&&Math.abs(b-173)<5)dots.push(x);
+   if(Math.abs(r-147)<5&&Math.abs(g-169)<5&&Math.abs(b-204)<5)dots.push(x); // #469: the placeholder dots are #93a9cc
    if(r>220&&g>230&&b>240)caret.push(x);
   }
   const offset=xs=>xs.length?(Math.min(...xs)+Math.max(...xs)+1)/2-img.width/2:null;

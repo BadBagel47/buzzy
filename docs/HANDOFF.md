@@ -1,6 +1,6 @@
 # Buzzy — läs först vid fortsatt arbete
 
-Uppdaterad 2026-12-21. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
+Uppdaterad 2026-12-23. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [planen](PLAN.md) och relevanta ID:n i [backloggen](BACKLOG.md). Senare användarinstruktioner har företräde. Äldre dokument som säger “senaste” kan beskriva tidigare faser.
 
 ## Agentregler och inventering
 
@@ -20,6 +20,7 @@ Uppdaterad 2026-12-21. Läs därefter [arbetssättet](WORKING_AGREEMENTS.md), [p
 - 2026-11-13: ID-formatet `#NNN` behålls (anpassningsplanens punkt 3.1). Det avviker från agentreglernas B-/F-/D-NNN. Regeltexten finns i [AGENTS.md](../AGENTS.md).
 - 2026-11-13: anpassningen till agentreglerna v1.5 är genomförd (punkterna 1–4).
 - 2026-12-20: anpassningen till v1.18 är gjord i dokumenten. Webbgrunderna (punkt 1.1) lades in samma dag: ingen tryckmarkering, tryckt läge, ingen textmarkering på knappar, 16 px text i formulär, siffror med lika bredd, SVG-ikoner i stället för tecken på rätt/fel-knapparna, theme-color; egna rullgardinspilar fanns redan.
+- 2026-12-23 (användaren: "Q4 rek, Q5 rek"): Cloudflares besöksstatistik stängs av för Buzzys adresser, via trythis-infra (#471). AI-frågornas kostnad mäts med riktiga Claude innan en billigare modell övervägs (#414).
 - 2026-12-20 (användaren: "Q2 och q3 rek"): hostens mörka tema ska utgå från spelarnas navy, med en gemensam färgskala i hela Buzzy (#463, #469 punkt 4 och 7). Webbgrunderna i WEB.md (anpassningsplanens punkt 1.1) läggs in i Buzzy där de saknas, efter körningen för det mörka temat; Buzzy behåller sin egna design.
 - 2026-11-13 (#406, integritetstexten): ansvarig anges som "Buzzy" utan namn, ett kontaktformulär läggs till senare, och texten beskriver läget i dag. Agenten har påpekat att det troligen inte räcker för GDPR:s krav på identitet och kontaktuppgift.
 - 2026-11-18 (#408, flytten till network-kit): vid flytten får rummen fler spelarplatser och färre storskärmar än i dag (12 och 4), och rumskoderna blir 6 tecken. Exakta antal bestäms vid flytten.

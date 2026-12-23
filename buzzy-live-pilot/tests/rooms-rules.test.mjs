@@ -292,3 +292,28 @@ test('A player whose connection drops in the middle of a question keeps the buzz
   assert.equal(t.game.attempt.hits[ana.id], undefined);
   assert.equal(t.game.control.phase, 'open');
 });
+
+test('The buzzers close when the last player who has not buzzed is removed, banned or leaves (#472)', async () => {
+  for (const how of ['kicked', 'banned', 'leaves']) {
+    const {t, cmd, round} = await setup();
+    const ana = await t.join('Ana');
+    const bo = await t.join('Bo');
+    const cy = await t.join('Cy');
+    assert.equal((await cmd(t.owner, 'start', round({mode: 'timed', timer: false}))).ok, true);
+    await cmd(ana, 'buzz', round());
+    if (how === 'leaves') await t.command(bo, 'leave'); else await cmd(t.owner, 'moderate', {playerId: bo.id, status: how});
+    assert.equal(t.game.control.phase, 'open', `${how}: Cy can still buzz`);
+    if (how === 'leaves') await t.command(cy, 'leave'); else await cmd(t.owner, 'moderate', {playerId: cy.id, status: how});
+    assert.equal(t.game.control.phase, 'closed', `${how}: everyone who is left has buzzed`);
+    assert.equal((await cmd(t.owner, 'grade', round({playerId: ana.id, result: 'correct'}))).ok, true);
+    assert.equal(t.game.scores[ana.id], 1);
+  }
+  // Removing the one who has buzzed does not close the round for the others.
+  const {t, cmd, round} = await setup();
+  const ana = await t.join('Ana');
+  await t.join('Bo');
+  await cmd(t.owner, 'start', round({mode: 'timed', timer: false}));
+  await cmd(ana, 'buzz', round());
+  await cmd(t.owner, 'moderate', {playerId: ana.id, status: 'kicked'});
+  assert.equal(t.game.control.phase, 'open');
+});

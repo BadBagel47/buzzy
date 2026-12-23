@@ -100,9 +100,17 @@ function buzz(room, g, who, at) {
   if (!Object.keys(a.judgments).length) {
     Object.entries(a.hits).sort((x, y) => x[1].at - y[1].at || x[1].i - y[1].i).forEach(([, hit], index) => { hit.i = index + 1; });
   }
-  // #458: when everyone who can buzz has buzzed, the room closes the buzzers (before, the host page did this).
+}
+
+/**
+ * #458, #472: when everyone who can buzz has buzzed, the room closes the buzzers. Checked after every change, not only
+ * after a buzz: the last one who has not buzzed may also be removed by the host or leave the room.
+ */
+function closeWhenAllBuzzed(room, g) {
+  const c = g.control;
+  if (c.phase !== 'open' || c.mode !== 'timed') return;
   const eligible = Object.keys(g.members).filter((id) => memberStatus(g, id) === 'active' && (!g.excluded.ids[id] || c.allowRepeat));
-  if (eligible.length && eligible.every((id) => a.hits[id])) g.control = {...c, phase: 'closed', closedAt: room.now(), version: c.version + 1};
+  if (eligible.length && eligible.every((id) => g.attempt.hits[id])) g.control = {...c, phase: 'closed', closedAt: room.now(), version: c.version + 1};
 }
 
 function grade(room, g, x) {
@@ -328,7 +336,7 @@ export const buzzyRules = {
   onBack(room) { broadcast(room); },
   onDrop(room) { broadcast(room); },
   onGone(room, who) {
-    if (forget(room, room.game, who.id)) room.save();
+    if (forget(room, room.game, who.id)) { closeWhenAllBuzzed(room, room.game); room.save(); }
     broadcast(room);
   },
   async onMessage(room, who, data, {at}) {
@@ -336,7 +344,7 @@ export const buzzyRules = {
     if (data?.t !== 'cmd' || typeof data.action !== 'string') { wasted(room, who); return; }
     try {
       const {value, changed} = await run(room, who, {...data, at});
-      if (changed) { room.save(); broadcast(room); } else if (data.action !== 'get') wasted(room, who);
+      if (changed) { closeWhenAllBuzzed(room, room.game); room.save(); broadcast(room); } else if (data.action !== 'get') wasted(room, who);
       reply(room, who, data.rid, {ok: true, value});
     } catch (error) {
       if (!(error instanceof RuleError)) throw error;

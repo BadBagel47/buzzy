@@ -14,7 +14,18 @@ Statusfältet anger det senaste verifierade steget: registrerat → körbesked �
 
 ## Proposed runs
 
-Förslag 2026-12-21: alla grupper i förslaget från 2026-12-20 är körda. Inga nya grupper är redo.
+Förslag 2026-12-23 efter granskningen av ändringarna sedan 2026-12-20. Prioriterat för: fel som märks i vanliga rundor först. #472 är godkänd och körs för sig.
+
+- **A** – stark modell, hög nivå – Rätt besked till spelarna, och sparslingan
+  - #473 – Spelarna får rätt besked när tiden går ut, och resultatet finns kvar efter en omladdning.
+  - #417 – En för stor frågebank ger ett besked och låser inte hosten.
+- **B** – stark modell, hög nivå – Tv-vyn och borttagna spelare
+  - #474 – Den som buzzade först visas stort tills svaret är bedömt, även i First Buzz, och inget blinkar till vid Retry.
+  - #475 – Rundan går vidare när en spelare som har buzzat tas bort.
+- **C** – stark modell, medelnivå – Layout med långa namn och små eller stående skärmar
+  - #478, #479, #480 – Allt får plats på tv, i Play, på prispallen, i topplistan och på startsidan.
+- **D** – standardmodell, medelnivå – Småfynd
+  - #476, #477 – Reservfrågor från rätt ämne, kontroll av importerade frågor, skärmläsaren och slutställningen.
 
 Väntar på trythis-infra: #471 (stänga av besöksstatistiken). Väntar på användarens mätning: #414 (kostnaden för en omgång med riktiga Claude; sedan avgörs om en billigare modell behövs). Väntar på ägaren: #468 b (stänga falsklarmen och larmet om Google-nyckeln). Väntar på andra: #450 och nästa vendorkopia (network-kit 0.23.0). Väntar på underlag från användaren: #332 och #405 ([PRIVACY_332.md](PRIVACY_332.md), avsnitt 5), #410 (delad vinst och över/under), #290, #345, #284.
 
@@ -104,6 +115,9 @@ Parkerat: #331, #348, #349, #350, #351 väg 2, #360, #377 (bevakas), #380, #451.
 | #475 | Bugg | Medel | Om hosten tar bort en spelare som redan har buzzat: i Timed Buzz visas inga Rätt/Fel-knappar förrän hosten trycker på en annan rad; i First Buzz fastnar rundan och hosten kan bara hoppa över frågan. | Registrerat 2026-12-23 vid granskningen av ändringarna sedan 2026-12-20 (oberoende granskare, kontrollerat av agenten). Bekräftat med prov (First Buzz mot rummets regler). Delvis äldre; #458 rättade bara Retry i Timed Buzz. Förslag: hoppa över borttagna spelare när nästa svar väljs, och öppna eller stäng rundan när den som buzzade först tas bort. |
 | #476 | Bugg | Låg | AI-frågorna, tre mindre fel: en reservfråga kan ersätta en fråga från fel ämne i en blandning; ett svar som pausas två gånger tappar det tidigare arbetet; sökgränsen varierar mellan anropen så att cachen inte kan delas. | Registrerat 2026-12-23 vid granskningen av ändringarna sedan 2026-12-20 (oberoende granskare, kontrollerat av agenten). Bara läst i koden, inte bekräftat mot riktiga Claude. Det andra är äldre än #414. |
 | #477 | Bugg | Låg | Mindre fynd: skärmläsaren säger inget när samma spelare buzzar först två frågor i rad; upprepade buzzar räknas inte av rummets skydd mot för många meddelanden; importerade frågor kontrolleras inte mot gränserna i #417; slutställningen visar egen poäng fast hosten stängt av den, och en delad förstaplats kan hamna utanför pallen. | Registrerat 2026-12-23 vid granskningen av ändringarna sedan 2026-12-20 (oberoende granskare, kontrollerat av agenten). De två första bekräftade med prov, de andra lästa i koden. |
+| #478 | Bugg | Medel | Tv-vyn får inte plats: på en stående skärm är listan över vem som buzzat en smal remsa utan namn, och med lång fråga, bild, timer och det stora namnet samtidigt hamnar frågenumret utanför skärmen, bilden försvinner och timern krockar med raden längst ned. | Registrerat 2026-12-23 vid granskningen av utseendet (oberoende granskare med skärmbilder före och efter ändringarna sedan 2026-12-20). De två första är nya sedan #469 punkt 5; att bilden trycks ihop vid lång fråga är äldre. Agenten har sett bilden av den stående vyn; resten är granskarens mätning. Förslag: full bredd i stående vy, och låt namnet, bilden och frågan dela på utrymmet. |
+| #479 | Bugg | Medel | Mobilen klarar inte långa namn och texter: hostens Play blir bredare än skärmen på 320 px (Rätt-knappen skärs av), prispallen är bredare än rutan så att trean skärs av, resultatraden trycker ut frågan ur kortet, namnen i väntläget kapas på mitten vid många spelare, och rullgardinerna visar inte hela texten. | Registrerat 2026-12-23 vid granskningen av utseendet (oberoende granskare med skärmbilder före och efter ändringarna sedan 2026-12-20). Nytt sedan 2026-12-20 (#469 och webbgrunderna). Kräver ovanligt långa namn eller frågor, utom rullgardinerna som syns alltid. Agenten har sett bilderna av Play, prispallen och resultatraden. |
+| #480 | Bugg | Låg | Äldre layoutfel: med mindre rörelse påslaget ritas två rader ovanpå varandra i spelarens nedre rad; långa namn utan mellanslag gömmer poängen i topplistan och går in under Manage; på de minsta skärmarna hamnar "Host a new game" delvis under kanten, och "Back to start" kräver skroll på en liggande telefon. | Registrerat 2026-12-23 vid granskningen av utseendet (oberoende granskare med skärmbilder före och efter ändringarna sedan 2026-12-20). De två första fanns före 2026-12-20; de två sista kom delvis med #469. |
 
 ## Klart
 
